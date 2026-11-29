@@ -14,15 +14,15 @@ const props = (detail: Record<string, unknown>, onOpenAtelier = vi.fn()) => ({
 });
 
 describe("Calendrier — reprendre un reel", () => {
-  it("« Reprendre le reel » rouvre le reel enregistré", () => {
+  it("« Reprendre la vidéo » rouvre le reel enregistré", () => {
     const onOpenAtelier = vi.fn();
     render(<MemoryRouter><CalendarPostContent {...props({ type: "reel", script: [{ texte_parle: "Phrase 1" }] }, onOpenAtelier)} /></MemoryRouter>);
-    fireEvent.click(screen.getByRole("button", { name: /Reprendre le reel/ }));
+    fireEvent.click(screen.getByRole("button", { name: /Reprendre la vidéo/ }));
     expect(onOpenAtelier).toHaveBeenCalledOnce();
   });
 
   it("pas de bouton pour un reel sans script enregistré", () => {
     render(<MemoryRouter><CalendarPostContent {...props({ type: "reel" })} /></MemoryRouter>);
-    expect(screen.queryByRole("button", { name: /Reprendre le reel/ })).toBeNull();
+    expect(screen.queryByRole("button", { name: /Reprendre la vidéo/ })).toBeNull();
   });
 });

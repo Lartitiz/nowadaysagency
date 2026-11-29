@@ -625,7 +625,7 @@ export default function CreerStepFormat({ idea, directStart, objective, forcedCh
       )}
 
       {multiSubjectFormat && onIdeaChange && singleSubjectIdea !== idea && (
-        <MultiSubjectChoice idea={idea} format={selectedFormat} onIdeaChange={onIdeaChange} onSingleSubject={() => setSingleSubjectIdea(idea)} />
+        <MultiSubjectChoice linkedIn={selectedChannel === "linkedin"} idea={idea} format={selectedFormat} onIdeaChange={onIdeaChange} onSingleSubject={() => setSingleSubjectIdea(idea)} />
       )}
 
       {/* Single-photo upload zone — LinkedIn et Story acceptent jusqu'à 10 photos

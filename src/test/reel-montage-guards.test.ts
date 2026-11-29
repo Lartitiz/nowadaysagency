@@ -61,7 +61,7 @@ describe("assembleRefusal", () => {
   it("texte à revérifier, puis clip Studio muet en « Je me filme », puis aucun clip", () => {
     expect(assembleRefusal({ needsReview: true, montageMode: "filme", clips: [studio] })).toBe("Vérifie les passages après la modification du texte.");
     expect(assembleRefusal({ needsReview: false, montageMode: "filme", clips: [studio] })).toBe("Un clip du Studio est muet. Choisis une prise face caméra pour porter ta voix, puis ajoute ce clip comme plan.");
-    expect(assembleRefusal({ needsReview: false, montageMode: "cache", clips: [null, null] })).toBe("Choisis au moins une vidéo avant de fabriquer ton reel.");
+    expect(assembleRefusal({ needsReview: false, montageMode: "cache", clips: [null, null] })).toBe("Choisis au moins un clip avant de fabriquer ta vidéo.");
   });
 
   it("un clip Studio est accepté en « Je ne me montre pas » ; rien à refuser", () => {
@@ -80,9 +80,9 @@ describe("voiceGuards", () => {
 
   it("prises manquantes : singulier et pluriel", () => {
     expect(voiceGuards({ montageMode: "cache", voiceMode: "recorded", chosen, voiceUrls: ["v1", null] }).refuse)
-      .toBe("Enregistre la voix de cette phrase, ou choisis « Sans voix » pour monter un reel muet.");
+      .toBe("Enregistre la voix de cette phrase, ou choisis « Sans voix » pour monter une vidéo muette.");
     expect(voiceGuards({ montageMode: "cache", voiceMode: "recorded", chosen, voiceUrls: [null, null] }).refuse)
-      .toBe("Enregistre les 2 phrases sans voix, ou choisis « Sans voix » pour monter un reel muet.");
+      .toBe("Enregistre les 2 phrases sans voix, ou choisis « Sans voix » pour monter une vidéo muette.");
   });
 
   it("phrase enregistrée sans clip : confirmation, singulier et pluriel", () => {

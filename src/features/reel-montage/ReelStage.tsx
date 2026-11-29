@@ -153,8 +153,8 @@ export function ReelStage({ spoken, clips, page, goTo, timeline, reelHtml, onPla
 
   const label = isRecording ? `Ce qu’on verra pendant ta phrase ${(recording as number) + 1}`
     : showMp4 ? "Ta vidéo"
-    : showPlayer && loaded ? `Ton reel en entier · ${formatClock(time)} / ${formatClock(total)}`
-    : total > 0 ? `Ton reel en entier · ${formatClock(total)}` : "La vidéo de ce passage, avec son texte";
+    : showPlayer && loaded ? `Ta vidéo en entier · ${formatClock(time)} / ${formatClock(total)}`
+    : total > 0 ? `Ta vidéo en entier · ${formatClock(total)}` : "La vidéo de ce passage, avec son texte";
 
   return (
     <div ref={root} data-testid="reel-stage" className="grid scroll-mt-20 grid-cols-[auto_minmax(0,1fr)] items-start gap-3 lg:sticky lg:top-16 lg:flex lg:flex-col lg:items-center">
@@ -187,12 +187,12 @@ export function ReelStage({ spoken, clips, page, goTo, timeline, reelHtml, onPla
         {preparing && !isRecording && (
           <div role="status" className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-black/80 px-4 text-center text-xs text-white">
             <Loader2 className="h-5 w-5 animate-spin" aria-hidden />
-            Je prépare ton reel…
+            Je prépare ta vidéo…
           </div>
         )}
         {/* Un seul bouton lecture, sur toute la vidéo : il joue le reel entier, ou le met en pause. */}
         {!showMp4 && !isRecording && !preparing && canPlayAll && (showPassage || loaded) && (
-          <button type="button" onClick={toggle} aria-label={playing && showPlayer ? "Mettre le reel en pause" : "Lire tout le reel"} className="absolute inset-0 block">
+          <button type="button" onClick={toggle} aria-label={playing && showPlayer ? "Mettre la vidéo en pause" : "Lire toute la vidéo"} className="absolute inset-0 block">
             {!(playing && showPlayer) && (
               <span className="absolute left-1/2 top-[42%] flex h-11 w-11 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full bg-white/90 text-primary shadow">
                 <Play className="h-5 w-5 translate-x-px" aria-hidden />
@@ -204,7 +204,7 @@ export function ReelStage({ spoken, clips, page, goTo, timeline, reelHtml, onPla
 
       <p className="min-w-0 self-center text-2xs text-muted-foreground lg:self-auto lg:text-center">{label}</p>
 
-      <nav aria-label="Passages du reel" className="relative col-span-2 flex w-full items-stretch gap-1 lg:max-w-[440px]">
+      <nav aria-label="Passages de la vidéo" className="relative col-span-2 flex w-full items-stretch gap-1 lg:max-w-[440px]">
         {timeline.map((block, k) => {
           const i = block.passage;
           const clip = clips[i];

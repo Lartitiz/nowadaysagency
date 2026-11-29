@@ -44,7 +44,7 @@ export default function ReelPhotosStudioDialog({ open, onClose, photos, isFree }
         <DialogHeader>
           <DialogTitle>Animer {count > 1 ? "tes photos" : "ta photo"} en vidéo</DialogTitle>
           <DialogDescription>
-            Ton Reel reste ouvert derrière. Le clip sera gardé dans le Studio vidéo : tu pourras l'ajouter au montage de ton Reel.
+            Ta vidéo reste ouverte derrière. Le clip sera gardé dans le Studio vidéo : tu pourras l'ajouter au montage de ta vidéo.
           </DialogDescription>
         </DialogHeader>
         {isFree ? (

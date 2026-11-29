@@ -345,7 +345,7 @@ function VideoComposer({ workspaceId, writable, initialSource, initialPrompt = "
             <p className="mt-2 text-xs text-muted-foreground">Un geste simple, un plan court et une caméra fixe donnent un rendu plus fidèle. Regarde le clip avant de t’en servir.</p>
             <p className="mt-2 text-xs text-muted-foreground whitespace-pre-line break-words">Consigne exacte : {prepared!.prompt}</p>
           </details>
-          <p className="text-xs text-muted-foreground">Pas tout à fait ça ? Modifie ton idée au-dessus et prépare à nouveau. Le clip est muet : la voix du reel reste dans le montage.</p>
+          <p className="text-xs text-muted-foreground">Pas tout à fait ça ? Modifie ton idée au-dessus et prépare à nouveau. Le clip est muet : la voix de ta vidéo reste dans le montage.</p>
           <Button type="button" disabled={formBlocked || !!busy} onClick={() => void createClip()}>
             {busy === "submit" ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : null}
             {planClips > 0 ? `Créer ce clip · 1 de tes ${planClips} vidéos du mois` : "Créer ce clip"}
@@ -390,7 +390,7 @@ function VideoComposer({ workspaceId, writable, initialSource, initialPrompt = "
               Vérifier le résultat
             </Button>}
             {current.status === "ready" && current.video_url && <a className="inline-block text-sm underline mr-3" href={current.video_url} target="_blank" rel="noopener noreferrer">Ouvrir / télécharger le clip</a>}
-            {current.status === "ready" && current.video_url && onPickClip && <Button type="button" size="sm" onClick={() => onPickClip(current)}>Prévisualiser dans mon Reel</Button>}
+            {current.status === "ready" && current.video_url && onPickClip && <Button type="button" size="sm" onClick={() => onPickClip(current)}>Prévisualiser dans ma vidéo</Button>}
           </article>;
         })}
         {!showComposer && libraryTotal > 24 && <div className="flex gap-2 items-center text-xs">

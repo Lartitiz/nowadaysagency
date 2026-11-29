@@ -48,6 +48,8 @@ interface Props {
   /** « Je me filme » / « Je ne me montre pas » : les pastilles ne s'affichent que si le changement est branché. */
   faceCam?: ReelFaceCam;
   onFaceCamChange?: (value: ReelFaceCam) => void;
+  /** Vidéo LinkedIn : même écran, sans le mot « reel ». */
+  linkedIn?: boolean;
 }
 
 const FACE_CAM_CHOICES: { value: ReelFaceCam; label: string; Icon: typeof Video }[] = [
@@ -56,10 +58,10 @@ const FACE_CAM_CHOICES: { value: ReelFaceCam; label: string; Icon: typeof Video 
 ];
 
 /** Deux pastilles au-dessus des accroches : changer de choix redemande les accroches (gratuit). */
-function FaceCamChoice({ faceCam, onChange }: { faceCam: ReelFaceCam; onChange: (value: ReelFaceCam) => void }) {
+function FaceCamChoice({ faceCam, onChange, linkedIn }: { faceCam: ReelFaceCam; onChange: (value: ReelFaceCam) => void; linkedIn?: boolean }) {
   return (
     <div className="space-y-1.5">
-      <p id="reel-face-cam-label" className="text-xs text-muted-foreground">Pour ce reel</p>
+      <p id="reel-face-cam-label" className="text-xs text-muted-foreground">{linkedIn ? "Pour cette vidéo" : "Pour ce reel"}</p>
       <div role="radiogroup" aria-labelledby="reel-face-cam-label" className="flex flex-wrap gap-2">
         {FACE_CAM_CHOICES.map(({ value, label, Icon }) => {
           const active = faceCam === value;
@@ -94,13 +96,14 @@ const TYPE_ICONS: Record<string, typeof Heart> = {
   scene_coupee: Clapperboard,
 };
 
-const HOOKS_LOADING_MESSAGES = [
+const hooksLoadingMessages = (linkedIn?: boolean) => [
   "Je cherche l'angle qui arrête le scroll…",
-  "Je teste plusieurs façons d'ouvrir ton reel…",
+  linkedIn ? "Je teste plusieurs façons d'ouvrir ta vidéo…" : "Je teste plusieurs façons d'ouvrir ton reel…",
   "Je m'assure que chaque angle te ressemble…",
 ];
 
-function HooksLoading() {
+function HooksLoading({ linkedIn }: { linkedIn?: boolean }) {
+  const HOOKS_LOADING_MESSAGES = hooksLoadingMessages(linkedIn);
   const [msgIdx, setMsgIdx] = useState(0);
   useEffect(() => {
     const t = setInterval(() => setMsgIdx((i) => (i + 1) % HOOKS_LOADING_MESSAGES.length), 3500);
@@ -126,6 +129,7 @@ export default function HookSelectionStep({
   onBack,
   faceCam = "oui",
   onFaceCamChange,
+  linkedIn,
 }: Props) {
   const [selectedIdx, setSelectedIdx] = useState<number | null>(null);
 
@@ -134,7 +138,7 @@ export default function HookSelectionStep({
     setSelectedIdx(null);
   }, [hooks]);
 
-  if (loading) return <HooksLoading />;
+  if (loading) return <HooksLoading linkedIn={linkedIn} />;
 
   if (hooks.length === 0) {
     // Aucune carte à montrer : l'écran porte TOUTES ses sorties, y compris le
@@ -149,7 +153,7 @@ export default function HookSelectionStep({
             l'avoir demandé (Loom du 27/11/2026). Le changer relance les angles. */}
         {onFaceCamChange && (
           <div className="flex justify-center [&_[role=radiogroup]]:justify-center">
-            <FaceCamChoice faceCam={faceCam} onChange={onFaceCamChange} />
+            <FaceCamChoice faceCam={faceCam} onChange={onFaceCamChange} linkedIn={linkedIn} />
           </div>
         )}
         <div className="flex items-center justify-center gap-2 flex-wrap">
@@ -180,11 +184,11 @@ export default function HookSelectionStep({
         <p className="text-xs text-muted-foreground mb-1">Gratuit : cette étape ne consomme pas de crédit</p>
         <h2 className="text-lg font-semibold text-foreground">Choisis ton angle d'attaque</h2>
         <p className="text-sm text-muted-foreground mt-1">
-          Les 3 premières secondes décident de tout. Trois façons d'ouvrir ce reel : choisis celle qui te ressemble.
+          Les 3 premières secondes décident de tout. Trois façons d'ouvrir {linkedIn ? "cette vidéo" : "ce reel"} : choisis celle qui te ressemble.
         </p>
       </div>
 
-      {onFaceCamChange && <FaceCamChoice faceCam={faceCam} onChange={onFaceCamChange} />}
+      {onFaceCamChange && <FaceCamChoice faceCam={faceCam} onChange={onFaceCamChange} linkedIn={linkedIn} />}
 
       {/* Récupération ratée alors que des angles sont déjà là (« 3 autres angles »
           qui échoue) : on garde les cartes ET on dit ce qui s'est passé. Sans ce

@@ -25,7 +25,7 @@ interface StudioClipDialogProps {
  */
 function studioCutawayPrompt(said: string): string {
   const idea = said.slice(0, 680).trim().replace(/[\s.…!?;:,]+$/u, "");
-  return `Plan de coupe sans texte à l'écran : montrer concrètement l'idée « ${idea} ». Le plan doit pouvoir se placer sous la voix du Reel.`;
+  return `Plan de coupe sans texte à l'écran : montrer concrètement l'idée « ${idea} ». Le plan doit pouvoir se placer sous la voix de la vidéo.`;
 }
 
 export function StudioClipDialog({ studioTarget, setStudioTarget, spoken, workspaceId, subject, sectionTexts, setPendingCutaway }: StudioClipDialogProps) {
@@ -34,7 +34,7 @@ export function StudioClipDialog({ studioTarget, setStudioTarget, spoken, worksp
     <Dialog open={!!studioTarget} onOpenChange={open => { if (!open) setStudioTarget(null); }}>
       <DialogContent className="max-w-3xl max-h-[90vh] overflow-y-auto">
         <DialogHeader><DialogTitle>Studio vidéo · passage {studioTarget ? studioTarget.index + 1 : ""}</DialogTitle>
-          <DialogDescription>Le Reel reste ouvert. Le clip créé sera aussi conservé dans le Studio.
+          <DialogDescription>Ta vidéo reste ouverte. Le clip créé sera aussi conservé dans le Studio.
             {studioTarget?.create && spoken[studioTarget.index]?.texte_parle &&
               <span className="block mt-2">Phrase à illustrer : « {spoken[studioTarget.index].texte_parle} »</span>}
           </DialogDescription></DialogHeader>

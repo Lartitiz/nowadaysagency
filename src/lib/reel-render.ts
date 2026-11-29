@@ -38,7 +38,7 @@ export function renderPlanSeconds(plan: Pick<RenderPlan, "sections">): number {
 }
 
 export function reelTooLongMessage(seconds: number, max = MAX_REEL_SECONDS): string {
-  return `Ton reel dure environ ${Math.ceil(seconds)} s, et le montage automatique s'arrête à ${max} s. `
+  return `Ta vidéo dure environ ${Math.ceil(seconds)} s, et le montage automatique s'arrête à ${max} s. `
     + "Raccourcis le texte avec « Éditer le texte » (ou retire un passage), puis relance l'assemblage.";
 }
 

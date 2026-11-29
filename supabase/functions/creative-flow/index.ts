@@ -39,6 +39,7 @@ export { isExplicitlyFictionalBrief, isFactualFictionalLinkedInBrief, alignFactu
 export { photoVoiceRule } from "./shared.ts";
 export { NEWSLETTER_ADDRESS_FIELDS, applyNewsletterCorrectionPass } from "./formats/newsletter.ts";
 export { gateNumbers, _deps, POST_ADDRESS_FIELDS } from "./shared.ts";
+import { withLinkedInVideoWording } from "./formats/reel-linkedin.ts";
 import { buildHooksPrompt, reelHooksUsable, reelPhotoUserContent, reelPhotosOf, reelDraftPreview, reelDraftTracker } from "./formats/reel.ts";
 import { buildFollowUpPrompt, buildAdjustPrompt, buildDictationPrompt, buildAnglesPrompt, buildQuestionsPrompt } from "./prompts/assist.ts";
 export { buildFollowUpPrompt, buildAdjustPrompt, buildDictationPrompt, buildAnglesPrompt, buildQuestionsPrompt } from "./prompts/assist.ts";
@@ -292,6 +293,7 @@ serve(async (req) => {
       return new Response(JSON.stringify({ error: "Step non reconnu" }), { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } });
     }
 
+    userPrompt = withLinkedInVideoWording(userPrompt, { isReel, step, body }); // vidéo LinkedIn : jamais le mot « reel »
     // COMMON_PREFIX already includes BASE_SYSTEM_RULES + voice priority + CORE_PRINCIPLES + ANTI_SLOP + fullContext
 
     // ── Inject SERIES context (when this post belongs to a series) ──

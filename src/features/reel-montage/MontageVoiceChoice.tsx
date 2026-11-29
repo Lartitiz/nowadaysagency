@@ -27,7 +27,7 @@ export function MontageVoiceChoice({ voiceMode, setVoiceMode }: MontageVoiceChoi
         et pose la voix par-dessus. Une prise face cam où elle parle sort donc muette
         dans CE mode ; le mode « Je me filme » existe pour ce cas. */}
     <p className="text-2xs text-muted-foreground">
-      {voiceMode === "recorded" ? "J'enregistre en lisant le script." : "Texte à l'écran ; ajoute ta musique dans Instagram si tu veux."}{" "}
+      {voiceMode === "recorded" ? "J'enregistre en lisant le script." : "Texte à l'écran ; ajoute ta musique au moment de publier si tu veux."}{" "}
       Ici, le son de tes vidéos est coupé : pour parler face à la caméra, choisis « Je me filme ».
     </p>
   </>

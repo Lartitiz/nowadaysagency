@@ -127,7 +127,7 @@ export function CalendarPostContent({
             onClick={onOpenAtelier}
             className="rounded-pill text-xs gap-1.5 text-primary hover:bg-primary/10"
           >
-            🎬 Reprendre le reel
+            🎬 Reprendre la vidéo
           </Button>
         )}
         {isCalendarStories(ssd) && (

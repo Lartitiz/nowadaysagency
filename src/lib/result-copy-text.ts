@@ -40,7 +40,7 @@ export function resultCopyText(format: string, result: any, reelStepKey?: string
     const reelSections = result.sections || result.script || [];
     const scriptText = reelSections.map((s: any) => `[${s.timing || ""}] ${reelSectionTitle(s).toUpperCase()}\n${s.texte_parle || ""}${s.texte_overlay ? `\n📝 ${s.texte_overlay}` : ""}`).join("\n\n");
     const tip = result.personal_tip ? `\n\n🎯 ${result.personal_tip}` : "";
-    return `🎬 Script Reel (${result.duree_cible || ""})\n\n${scriptText}${tip}`;
+    return `🎬 Script vidéo (${result.duree_cible || ""})\n\n${scriptText}${tip}`;
   }
   if (format === "pinterest_visual" && result?.title) return `${result.title}\n\n${result.description || ""}`;
   if (format === "story" && Array.isArray(result?.stories)) {

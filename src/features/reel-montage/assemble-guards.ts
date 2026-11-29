@@ -21,7 +21,7 @@ export function assembleRefusal({ needsReview, montageMode, clips }:
   if (montageMode === "filme" && clips.some(clip => clip?.source === "photo")) {
     return "Ta photo de départ ne porte pas ta voix. Pour « Je me filme », remplace-la par une prise face caméra.";
   }
-  if (!chosenClips(clips).some(Boolean)) return "Choisis au moins une vidéo avant de fabriquer ton reel.";
+  if (!chosenClips(clips).some(Boolean)) return "Choisis au moins un clip avant de fabriquer ta vidéo.";
   return null;
 }
 
@@ -42,7 +42,7 @@ export function voiceGuards({ montageMode, voiceMode, chosen, voiceUrls }:
     : `Les phrases ${list} sont enregistrées mais n'ont aucun clip : elles ne seront PAS dans la vidéo, ta voix non plus. Fabriquer la vidéo quand même ?`;
   const missing = countSectionsWithoutVoice(chosen, voiceUrls);
   const refuse = missing === 0 ? null : missing === 1
-    ? "Enregistre la voix de cette phrase, ou choisis « Sans voix » pour monter un reel muet."
-    : `Enregistre les ${missing} phrases sans voix, ou choisis « Sans voix » pour monter un reel muet.`;
+    ? "Enregistre la voix de cette phrase, ou choisis « Sans voix » pour monter une vidéo muette."
+    : `Enregistre les ${missing} phrases sans voix, ou choisis « Sans voix » pour monter une vidéo muette.`;
   return { confirm, refuse };
 }

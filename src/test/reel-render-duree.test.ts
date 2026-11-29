@@ -29,7 +29,7 @@ describe("garde des 60 s du montage", () => {
   });
 
   it("traduit le refus anglais du moteur s'il arrive quand même", async () => {
-    expect(readableRenderMessage("Movie duration (62s) is longer than your plan allowance (60s). Upgrade your plan")).toMatch(/^Ton reel dure environ 62 s, et le montage automatique s'arrête à 60 s/);
+    expect(readableRenderMessage("Movie duration (62s) is longer than your plan allowance (60s). Upgrade your plan")).toMatch(/^Ta vidéo dure environ 62 s, et le montage automatique s'arrête à 60 s/);
     expect(readableRenderMessage("Autre souci")).toBe("Autre souci");
     invoke.mockResolvedValue({ data: { status: "error", url: null, message: "Movie duration (61.5s) is longer than your plan allowance (60s). Upgrade your plan" }, error: null });
     await expect(pollReelRender("p1", { intervalMs: 0, maxTries: 1 })).rejects.toThrow(/environ 62 s/);

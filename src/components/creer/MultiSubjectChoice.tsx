@@ -14,6 +14,8 @@ interface Props {
   onIdeaChange: (text: string) => void;
   /** « C'est un seul sujet » : la détection s'est trompée, on garde le texte tel quel. */
   onSingleSubject: () => void;
+  /** Vidéo LinkedIn : même choix, sans le mot « Reel ». */
+  linkedIn?: boolean;
 }
 
 /**
@@ -23,9 +25,11 @@ interface Props {
  * briefs dans Mes idées, avec leur texte complet), ou « c'est un seul sujet »
  * quand des intertitres ont été pris pour des sujets.
  */
-export default function MultiSubjectChoice({ idea, format, onIdeaChange, onSingleSubject }: Props) {
+export default function MultiSubjectChoice({ idea, format, onIdeaChange, onSingleSubject, linkedIn }: Props) {
   const isReel = format === "reel";
-  const unit = isReel ? "un Reel" : "une séquence";
+  // Vidéo LinkedIn : même choix, sans le mot « Reel ».
+  const Reel = linkedIn ? "Une vidéo" : "Un Reel";
+  const unit = isReel ? (linkedIn ? "une vidéo" : "un Reel") : "une séquence";
   const { user } = useAuth();
   const workspaceId = useWorkspaceId();
   const [keepOthers, setKeepOthers] = useState(true);
@@ -35,7 +39,7 @@ export default function MultiSubjectChoice({ idea, format, onIdeaChange, onSingl
     const count = splitBriefSubjects(idea).length;
     return (
       <div className="rounded-xl border border-primary/20 bg-primary/5 p-3 flex items-center justify-between gap-3" data-testid="multi-subject-recap">
-        <p className="text-sm text-foreground">{isReel ? "Un Reel récap" : "Une séquence récap"} de tes {count} sujets.</p>
+        <p className="text-sm text-foreground">{isReel ? `${Reel} récap` : "Une séquence récap"} de tes {count} sujets.</p>
         <button
           type="button"
           className="text-xs text-muted-foreground hover:text-primary shrink-0"
@@ -77,10 +81,10 @@ export default function MultiSubjectChoice({ idea, format, onIdeaChange, onSingl
     <div className="rounded-2xl border-2 border-primary/30 bg-primary/5 p-4 space-y-3 animate-fade-in" data-testid="multi-subject-choice">
       <div>
         <p className="text-sm font-semibold text-foreground">Ton texte contient {subjects.length} sujets</p>
-        <p className="text-xs text-muted-foreground mt-0.5">{isReel ? "Un Reel porte une seule idée." : "Une séquence de stories porte un seul fil."} Qu'est-ce qu'on fait ?</p>
+        <p className="text-xs text-muted-foreground mt-0.5">{isReel ? `${Reel} porte une seule idée.` : "Une séquence de stories porte un seul fil."} Qu'est-ce qu'on fait ?</p>
       </div>
       <Button type="button" variant="default" size="sm" className="w-full justify-start" disabled={saving} onClick={() => onIdeaChange(`${RECAP_PREFIX}\n\n${idea.trim()}`)}>
-        {isReel ? "Un Reel récap" : "Une séquence récap"} des {subjects.length} sujets
+        {isReel ? `${Reel} récap` : "Une séquence récap"} des {subjects.length} sujets
       </Button>
       <div className="space-y-1.5">
         <p className="text-xs text-muted-foreground">Ou {unit} sur un seul sujet :</p>
@@ -91,7 +95,7 @@ export default function MultiSubjectChoice({ idea, format, onIdeaChange, onSingl
         ))}
         <label className="flex items-center gap-2 pt-1 text-xs text-muted-foreground cursor-pointer">
           <Checkbox checked={keepOthers} onCheckedChange={(v) => setKeepOthers(v === true)} />
-          Ranger les autres sujets dans Mes idées, pour en faire {isReel ? "d'autres Reels" : "d'autres séquences"}
+          Ranger les autres sujets dans Mes idées, pour en faire {isReel ? (linkedIn ? "d'autres vidéos" : "d'autres Reels") : "d'autres séquences"}
         </label>
       </div>
       <button type="button" className="text-xs text-muted-foreground hover:text-primary underline-offset-2 hover:underline" disabled={saving} onClick={onSingleSubject}>
