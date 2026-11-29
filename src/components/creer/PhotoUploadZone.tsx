@@ -56,7 +56,7 @@ function mimeFromBase64(input: string, fallback = "image/jpeg"): string {
 }
 
 export interface PhotoUploadZoneProps {
-  pairMarks?: boolean; // pastille « Avant / Après » sous chaque vignette dès 2 photos (PhotoPairChip.tsx)
+  pairMarks?: boolean; // avant / après : menu « … » sous chaque vignette, pastille posée SUR la vignette (PhotoPairChip.tsx)
   maxPhotos?: number;
   onPhotosChange: (photos: PhotoItem[]) => void;
   onDescriptionChange: (description: string) => void;
@@ -705,6 +705,7 @@ export function PhotoUploadZone({
                       Original
                     </button>
                   )}
+                  {pairMarks && <PhotoPairChip photos={photos} index={idx} onChange={updatePhotos} overlay />}
                   <GripVertical className="absolute bottom-1 left-1 h-3.5 w-3.5 text-white/70 opacity-0 group-hover:opacity-100 coarse:opacity-100 transition-opacity drop-shadow" />
                 </div>
                 {photos.length > 1 && <div className="flex justify-between gap-1">
@@ -716,7 +717,6 @@ export function PhotoUploadZone({
                     const next = [...photos]; [next[idx + 1], next[idx]] = [next[idx], next[idx + 1]]; updatePhotos(next);
                   }}>→</button>
                 </div>}
-                {pairMarks && <PhotoPairChip photos={photos} index={idx} onChange={updatePhotos} />}
                 <div className="flex items-center justify-center gap-1">
                   <button type="button" className="min-h-9 text-xs text-primary hover:underline" onClick={() => setPrepareIdx(idx)}>Adapter le format</button>
                   {pairMarks && <PhotoPairMenu photos={photos} index={idx} onChange={updatePhotos} />}

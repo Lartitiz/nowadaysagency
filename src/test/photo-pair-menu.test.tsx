@@ -60,3 +60,24 @@ describe("avant / après rangé dans « … »", () => {
     expect(screen.queryByTestId("photo-more-menu")).toBeNull();
   });
 });
+
+describe("pastille posée sur la vignette (29/11/2026)", () => {
+  it("en surimpression : elle n'ajoute pas de ligne sous la photo et sa touche ne déclenche pas la vignette", async () => {
+    const user = userEvent.setup();
+    let thumbClicks = 0;
+    function Vignette() {
+      const [photos, setPhotos] = useState<P[]>([{ context: "AVANT" }, {}]);
+      return (
+        <div data-testid="thumb" className="relative" onClick={() => { thumbClicks++; }}>
+          <PhotoPairChip photos={photos} index={0} onChange={setPhotos} overlay />
+        </div>
+      );
+    }
+    render(<Vignette />);
+    const chip = screen.getByTestId("photo-pair-chip");
+    expect(chip.className).toMatch(/absolute/);
+    expect(chip.parentElement).toBe(screen.getByTestId("thumb"));
+    await user.click(chip);
+    expect(thumbClicks).toBe(0);
+  });
+});
