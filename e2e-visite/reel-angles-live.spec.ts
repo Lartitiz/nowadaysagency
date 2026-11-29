@@ -93,6 +93,8 @@ async function allerJusquAuxAngles(page: Page, reponse?: string, canal: "instagr
     else await page.getByTestId("creer-questions-next").click();
     return true;
   }
+  // Vidéo LinkedIn : laisser aux questions le temps d'arriver, la sonde 🎬 les relit.
+  if (canal === "linkedin") await champ.waitFor({ state: "visible", timeout: 30_000 }).catch(() => {});
   if (await passer.isVisible().catch(() => false)) await passer.click();
   else await genererDirect.click();
   return false;
@@ -427,7 +429,41 @@ test("vidéo LinkedIn : parcours réel jusqu'à la légende LinkedIn (lundi, ~2 
     if (body.action === "caption-for-carousel") demande = { status: res.status(), video: body.media_kind === "video" };
   });
 
+  // 🎬 Questions (29/11/2026, #2220) : pour une vidéo LinkedIn, l'écran doit dire
+  // au serveur que le canal est LinkedIn (le contentType reste celui du reel).
+  // Sans ça, les questions étaient écrites « pour Instagram ». Zéro crédit en plus.
+  // Le canal se lit à l'ENVOI (le test peut passer les questions avant leur
+  // arrivée) ; le texte des questions se lit s'il a eu le temps d'arriver.
+  let canalQuestions: { canal: unknown } | null = null;
+  let texteQuestions: { texte: string; nombre: number } | null = null;
+  const estQuestions = (req: import("@playwright/test").Request): boolean => {
+    if (!req.url().includes("/functions/v1/creative-flow") || req.method() !== "POST") return false;
+    try { return req.postDataJSON()?.step === "questions"; } catch { return false; }
+  };
+  page.on("request", (req) => { if (estQuestions(req)) canalQuestions = { canal: req.postDataJSON()?.channel }; });
+  page.on("response", async (res) => {
+    if (!estQuestions(res.request())) return;
+    const json: any = await res.json().catch(() => null);
+    const liste: any[] = Array.isArray(json?.questions) ? json.questions : [];
+    texteQuestions = { nombre: liste.length, texte: liste.map((q) => `${q?.question ?? ""} ${q?.placeholder ?? ""}`).join(" ") };
+  });
+
   await allerJusquAuxAngles(page, undefined, "linkedin");
+  {
+    const c = canalQuestions as { canal: unknown } | null;
+    const t = texteQuestions as { texte: string; nombre: number } | null;
+    const motsInterdits = t ? ["Instagram", "reel", "story", "stories"].filter((m) => new RegExp(`\\b${m}s?\\b`, "i").test(t.texte)) : [];
+    const soucis = !c
+      ? ["demande de questions pas vue"]
+      : [
+          ...(c.canal !== "linkedin" ? ["l'écran n'a pas dit au serveur que c'est pour LinkedIn (questions écrites pour Instagram)"] : []),
+          ...(motsInterdits.length ? [`mots d'un autre réseau dans les questions : ${motsInterdits.join(", ")}`] : []),
+        ];
+    const lues = t ? `${t.nombre} question(s) sans « Instagram », « reel » ni « story »` : "questions passées avant d'arriver, texte non lu";
+    console.log(`🎬 Vidéo LinkedIn, questions : ${soucis.length ? `🟠 ${soucis.join(" ; ")}` : `✅ canal LinkedIn envoyé, ${lues}`}`);
+  }
+  // Essai sans crédit de la seule ligne des questions : on s'arrête avant les angles.
+  if (process.env.SONDE_QUESTIONS_SEULES) return;
   const a = angles(page);
   await Promise.race([
     a.cartes.first().waitFor({ state: "visible", timeout: 180_000 }),
