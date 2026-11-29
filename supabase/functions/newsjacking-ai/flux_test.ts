@@ -7,7 +7,7 @@ import { assertEquals, assertRejects } from "https://deno.land/std@0.224.0/asser
 import { actusCompletes, lireFluxRecherche } from "./flux.ts";
 import { garderActusFraiches, actusDeSecours, cleEvenement, famillesDe, normaliserActus, unParEvenement } from "./sources.ts";
 import { construireConsigne, axesAuHasard, axesDuMoment } from "./consigne.ts";
-import { melerCulture, pageSansArticle } from "../_shared/perplexity.ts";
+import { melerCulture, pageDArchives, pageSansArticle } from "../_shared/perplexity.ts";
 
 const flux = (evenements: unknown[]) =>
   new Response(evenements.map((e) => `event: x\ndata: ${JSON.stringify(e)}\n\n`).join("")).body!;
@@ -158,11 +158,27 @@ Deno.test("melerCulture : une sortie culturelle en 2e place, sans doublon de lie
   assertEquals(melerCulture([], culture.slice(1, 2)).map((a) => a.titre), ["film"]);
 });
 
-Deno.test("pageSansArticle : évènement, agenda et archives écartés, un vrai article gardé", () => {
-  for (const url of ["https://www.aacc.fr/evenement/semaine-de-la-communication-2026/", "https://www.lemonde.fr/en/archives-du-monde/08-11-2026/", "https://site.fr/agenda", "https://site.fr/events/salon"]) {
+Deno.test("liens : évènement et accueil écartés, archives gardées et signalées au modèle", () => {
+  for (const url of ["https://www.aacc.fr/evenement/semaine-de-la-communication-2026/", "https://site.fr/agenda", "https://site.fr/events/salon"]) {
     assertEquals(pageSansArticle(url), true, url);
   }
-  for (const url of ["https://www.afp.com/fr/node/3854213", "https://www.lemonde.fr/culture/article/2026/11/08/notre-salut_1.html", "https://www.franceinfo.fr/societe/un-evenement-inattendu_1.html", "pas une adresse", undefined]) {
+  for (const url of ["https://www.afp.com/fr/node/3854213", "https://www.franceinfo.fr/societe/un-evenement-inattendu_1.html", "https://www.20minutes.fr/archives/2026/11-27", "https://www.e-marketing.fr/", "pas une adresse", undefined]) {
     assertEquals(pageSansArticle(url), false, String(url));
   }
+  // Page d'accueil : écartée seulement au tri final.
+  assertEquals(pageSansArticle("https://www.e-marketing.fr/", true), true);
+  assertEquals(pageSansArticle("https://www.e-marketing.fr/article-1", true), false);
+  // Archives du jour : jamais écartées (le 29/11, cela vidait toutes les pistes), seulement signalées.
+  for (const url of ["https://www.20minutes.fr/archives/2026/11-27", "https://www.tf1info.fr/archives/2026/11-28/", "https://www.lemonde.fr/en/archives-du-monde/08-11-2026/", "https://www.bfmtv.com/archives/2026-11-28/"]) {
+    assertEquals(pageDArchives(url), true, url);
+    assertEquals(pageSansArticle(url, true), false, url);
+  }
+  assertEquals(pageDArchives("https://www.lemonde.fr/culture/article/2026/11/08/notre-salut_1.html"), false);
+  const consigne = construireConsigne({
+    brandingContext: "PROFIL", universe: { univers_emotionnel: [], moments_de_vie_cible: [], valeurs_combat: [], themes_lifestyle: [] },
+    nicheLabel: "communication", cibleRaw: "", combatCause: "", activityRaw: "", monthLabel: "novembre 2026",
+    hotNews: [{ titre: "Concert interdit", resume: "R", source: "20 Minutes", source_url: "https://www.20minutes.fr/archives/2026/11-27" }, { titre: "Grève", resume: "R", source: "AFP", source_url: "https://www.afp.com/fr/node/1" }],
+    intentVibeLabels: [], intentCustom: "", macroMode: false, scoopMode: false, pickedAxes: axesDuMoment("novembre 2026").slice(0, 3), nicheQueries: ["q1", "q2"], excludedUrls: [],
+  });
+  assertEquals(consigne.split("⚠️ lien = page d'archives du jour").length - 1, 1);
 });

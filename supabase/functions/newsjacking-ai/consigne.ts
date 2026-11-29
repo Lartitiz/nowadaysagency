@@ -6,7 +6,7 @@
 // « la légitimité »), datés de plusieurs mois, pas des actus. Ce qui marche :
 // partir d'une actu de la semaine dont tout le monde parle et l'associer à ce
 // dont la personne parle. La recherche par défaut part donc du grand public.
-import type { PerplexityActu } from "../_shared/perplexity.ts";
+import { pageDArchives, type PerplexityActu } from "../_shared/perplexity.ts";
 
 export interface UniversMarque {
   univers_emotionnel: string[];
@@ -98,9 +98,9 @@ Voici ${hotNews.length} actu(s) chaude(s) dont on parle actuellement, déjà fil
 
 ${hotNews.map((a, i) => `  ${i + 1}. "${a.titre}"
    → ${a.resume}
-   → Source : ${a.source}${a.source_url ? ` (${a.source_url})` : ""}${a.date_publication ? ` — ${a.date_publication}` : ""}`).join("\n\n")}
+   → Source : ${a.source}${a.source_url ? ` (${a.source_url})` : ""}${a.date_publication ? ` — ${a.date_publication}` : ""}${pageDArchives(a.source_url) ? " — ⚠️ lien = page d'archives du jour" : ""}`).join("\n\n")}
 
-Si tu reprends une de ces actus chaudes, conserve EXACTEMENT son titre, son résumé, sa source ET son source_url dans ta réponse — c'est important pour la traçabilité. Tag-la avec axe="actu_connectable" et type="globale".\n`
+Si tu reprends une de ces actus chaudes, conserve EXACTEMENT son titre, son résumé, sa source ET son source_url dans ta réponse — c'est important pour la traçabilité. Seule exception : quand le lien est marqué « page d'archives du jour » et qu'une de tes recherches a trouvé l'article lui-même, mets l'adresse de l'article à la place ; sinon garde le lien d'archives. Tag-la avec axe="actu_connectable" et type="globale".\n`
     : "";
 
   // Bloc "intention" — uniquement si l'utilisatrice a précisé des vibes ou un texte libre.
