@@ -16,6 +16,7 @@ const ALLOWED_AXES = new Set(["mot_qui_revient", "obsession_collective", "compor
 const ALLOWED_TONS = new Set(["confortable", "entre_deux", "decalant"]);
 const ALLOWED_PONTS = new Set(["fort", "moyen", "fragile"]);
 const ALLOWED_TYPES = new Set(["globale", "niche"]);
+const ALLOWED_FAMILLES = new Set(["societe", "culture", "quotidien", "medias_people", "sciences_planete", "sport"]);
 
 /** Clé de comparaison d'une adresse : hôte sans www, chemin sans / final, sans paramètres. */
 export function cleUrl(url: unknown): string | null {
@@ -111,6 +112,37 @@ export function garderActusFraiches(actus: any[], maxJours: number, maintenant =
   return { gardees, retirees };
 }
 
+/** Clé de comparaison d'un évènement : minuscules, sans accents ni ponctuation. */
+export const cleEvenement = (v: unknown): string =>
+  typeof v === "string" ? v.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim() : "";
+
+/**
+ * Une seule actu par évènement de fond (29/11/2026) : relevé sur le compte de
+ * Laetitia, 4 actus sur 4 parlaient du même mouvement social. Le modèle nomme
+ * l'évènement de chaque actu ; la première de chaque évènement reste, dans
+ * l'ordre d'écriture (donc pareil pour les actus montrées en cours de route et
+ * pour la liste finale). `vus` garde les évènements déjà pris. Une actu sans
+ * évènement nommé est gardée.
+ */
+export function unParEvenement(actus: any[], vus: Set<string> = new Set()): { gardees: any[]; retirees: string[] } {
+  const gardees: any[] = [];
+  const retirees: string[] = [];
+  for (const a of actus) {
+    const cle = cleEvenement(a?.evenement);
+    if (cle && vus.has(cle)) { retirees.push(`${String(a?.titre || "").slice(0, 60)} (${cle})`); continue; }
+    if (cle) vus.add(cle);
+    gardees.push(a);
+  }
+  return { gardees, retirees };
+}
+
+/** Répartition des actus par famille, pour le journal : « societe 2, culture 1 ». */
+export const famillesDe = (actus: any[]): string => {
+  const n = new Map<string, number>();
+  for (const a of actus) n.set(a?.famille || "?", (n.get(a?.famille || "?") || 0) + 1);
+  return [...n].map(([f, c]) => `${f} ${c}`).join(", ") || "aucune";
+};
+
 /** Actus chaudes pré-sourcées remises telles quelles quand le tri n'a rien gardé : la recherche ne revient pas vide. */
 export function actusDeSecours(
   chaudes: { titre?: string; resume?: string; source?: string; source_url?: string; date_publication?: string }[],
@@ -147,6 +179,8 @@ export function normaliserActus(actus: any[], strip: (t: string) => string): any
       resume: typeof a.resume === "string" ? strip(a.resume) : "",
       source: typeof a.source === "string" ? a.source : "",
       type: ALLOWED_TYPES.has(a.type) ? a.type : "globale",
+      famille: ALLOWED_FAMILLES.has(a.famille) ? a.famille : undefined,
+      evenement: typeof a.evenement === "string" ? strip(a.evenement).slice(0, 80) : undefined,
       axe: ALLOWED_AXES.has(a.axe) ? a.axe : "actu_connectable",
       ton: ALLOWED_TONS.has(a.ton) ? a.ton : "entre_deux",
       force_pont: ALLOWED_PONTS.has(a.force_pont) ? a.force_pont : "moyen",

@@ -153,7 +153,14 @@ Couvre AU MOINS 4 des 6 catégories suivantes (1 par catégorie idéalement, jam
 ${universLine ? `\n${universLine}` : ""}${excludedLine}`
     : `Date du jour : ${todayLabel}. Actus publiées entre le ${afterLabel} et aujourd'hui.
 
-Trouve 5 actualités françaises de cette ${recency === "day" ? "journée" : recency === "week" ? "semaine" : "période"} dont tout le monde parle (médias grand public, réseaux, conversations) : polémiques fraîches, déclarations virales, sorties marquantes (film, livre, série, album, émission), phénomènes culturels qui montent, mouvements sociaux, chiffres ou décisions qui touchent le quotidien. Couvre des domaines différents, jamais 3 sujets du même registre.
+Trouve 5 actualités françaises de cette ${recency === "day" ? "journée" : recency === "week" ? "semaine" : "période"} dont tout le monde parle (médias grand public, réseaux, conversations), une par domaine :
+  (a) société : mouvement social, débat ou polémique du moment
+  (b) culture : une sortie marquante (film, série, livre, album, émission, exposition)
+  (c) vie quotidienne : un chiffre ou une décision qui touche l'argent, la consommation, le travail, la santé ou l'école
+  (d) une déclaration ou un phénomène viral qui fait réagir
+  (e) au choix : sciences, environnement, médias ou sport, si tout le monde en parle
+
+Un seul sujet par évènement : si un évènement domine la semaine (une grève, une affaire), UNE seule actu en parle, les quatre autres parlent d'autre chose.
 ${niche ? `\nProfil de la personne qui va potentiellement réagir : ${niche}.` : ""}${universLine ? `\n${universLine}` : ""}${excludedLine}`;
 
   // Systems riches et stables (cachables côté Perplexity).
@@ -176,6 +183,8 @@ Règles de tri permanentes :
 - AUTORISÉ : polémiques publiques fraîches, déclarations virales, sorties marquantes (film, livre, série, album), phénomènes culturels qui montent, débats société qui ressortent cette semaine, mouvements sociaux discutés.
 - INTERDIT : webinaires, conférences, masterclass, lives, événements (passés ou à venir) — même récents ; pages de replay ou d'inscription ; pages institutionnelles evergreen ; marronniers (palmarès annuels, baromètres récurrents, "tendances 2026") ; faits divers tragiques anonymes ; propagande partisane ; résultats sportifs purs ; communiqués marketing.
 - Si tu n'es pas sûre de la date réelle de publication, ne cite pas la source.
+
+Source : un média grand public reconnu (presse nationale ou régionale, radio, télévision, agence de presse). Jamais un agrégateur d'actus, un blog d'entreprise ni un site que le grand public ne connaît pas.
 
 Pour chaque actu : titre court (<90 caractères), résumé factuel en 2 phrases, nom du média source principal, URL de l'article (obligatoire), date_publication YYYY-MM-DD (date affichée sur l'article, pas date du jour, pas date d'un événement annoncé).`;
 
