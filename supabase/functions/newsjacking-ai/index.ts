@@ -23,7 +23,7 @@ const UNIVERSE_TOOL: AnthropicTool = {
   },
 };
 import { fetchHotNews, evergreenPatternsForMode, pageSansArticle, type PerplexityActu } from "../_shared/perplexity.ts";
-import { actusDeSecours, famillesDe, garderActusFraiches, garderActusSourcees, normaliserActus, pagesTrouvees, unParEvenement } from "./sources.ts";
+import { actusDeSecours, ecarterHorsActu, famillesDe, garderActusFraiches, garderActusSourcees, normaliserActus, pagesTrouvees, unParEvenement } from "./sources.ts";
 import { tutoyerPertinences } from "./pertinence-tu.ts";
 import { axesAuHasard, axesDuMoment, construireConsigne } from "./consigne.ts";
 import { actusCompletes, lireFluxRecherche, texteDesBlocs, type SuiviFlux } from "./flux.ts";
@@ -442,10 +442,10 @@ async function chercher(req: Request, body: Record<string, unknown>, corsHeaders
     const evergreenList = evergreenPatternsForMode(scoopMode ? "scoop" : "default");
     const maxJours = scoopMode ? 35 : 21;
     const trier = (brutes: unknown[], contenu: unknown[], journal: boolean, vus = new Set<string>()) => {
-      const normales = normaliserActus(brutes, stripCitations).filter((a) => !pageSansArticle(a?.source_url, true) && !evergreenList.some((rx) => rx.test(`${a?.titre || ""} ${a?.resume || ""} ${a?.pertinence || ""}`)));
-      const sourcees = garderActusSourcees(normales, pagesTrouvees(contenu, hotNews));
+      const actuelles = ecarterHorsActu(normaliserActus(brutes, stripCitations), evergreenList, (u) => pageSansArticle(u, true));
+      const sourcees = garderActusSourcees(actuelles.gardees, pagesTrouvees(contenu, hotNews));
       const fraiches = garderActusFraiches(sourcees.gardees, maxJours), variees = unParEvenement(fraiches.gardees, vus);
-      if (journal) console.log(`[newsjacking] tri : ${brutes.length} → ${variees.gardees.length} ; sans page : ${sourcees.retirees.join(" | ") || "aucune"} ; trop vieilles : ${fraiches.retirees.join(" | ") || "aucune"} ; même évènement : ${variees.retirees.join(" | ") || "aucune"} ; familles : ${famillesDe(variees.gardees)}`);
+      if (journal) console.log(`[newsjacking] tri : ${brutes.length} → ${variees.gardees.length} ; hors actu : ${actuelles.retirees.join(" | ") || "aucune"} ; sans page : ${sourcees.retirees.join(" | ") || "aucune"} ; trop vieilles : ${fraiches.retirees.join(" | ") || "aucune"} ; même évènement : ${variees.retirees.join(" | ") || "aucune"} ; familles : ${famillesDe(variees.gardees)}`);
       return variees.gardees;
     };
 
