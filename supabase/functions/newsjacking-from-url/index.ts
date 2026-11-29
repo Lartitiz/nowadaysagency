@@ -8,6 +8,8 @@ import { getUserContext, formatContextForAI, CONTEXT_PRESETS } from "../_shared/
 import { callAnthropic, getModelForAction, type AnthropicTool, type UsageSink } from "../_shared/anthropic.ts";
 import { scrapeWebsite } from "../_shared/scraping.ts";
 import { assertWorkspaceMembership, workspaceDeniedResponse } from "../_shared/workspace-guard.ts";
+import { enforceAudienceAddressInFields } from "../_shared/audience-address-fields.ts";
+import { applyAudienceAddressPass } from "../_shared/audience-address-pass.ts";
 
 const MAX_ARTICLE_CHARS = 8000;
 const GLOBAL_TIMEOUT_MS = 50_000;
@@ -152,7 +154,7 @@ Contenu attendu :
 - "titre" : titre court et fidèle de l'article (max 110 caractères)
 - "resume" : 3-4 phrases neutres qui résument l'article (pas d'analyse, juste les faits)
 - "faits_cles" : 4 à 8 faits bruts tirés de l'article : chiffres, noms d'acteurs, dates, citations courtes, exemples nommés. Une entrée = un fait concret, max 200 caractères. Pas d'analyse, pas de reformulation marketing.
-- "pertinence" : 1-2 phrases écrites en « tu » à la créatrice (jamais son prénom, le nom de sa marque ni « elle »), qui disent CONCRÈTEMENT ce qu'elle peut faire de cette actu. Lien naturel avec son univers : cite un élément précis de son profil (cible, combat, pilier, offre). Pas de lien naturel : n'écris ni jugement (« hors-sol », « sans lien avec… », « pont fragile ») ni pont fabriqué ; donne une PISTE DE RÉACTION sobre, sans citer son métier : ce que l'actu peut lui évoquer comme témoin de son époque, la question qu'elle peut poser à sa communauté, le débat qu'elle peut ouvrir (29/11/2026 : l'écran affichait « Hors-sol pour Nowadays : … » sur un article qu'elle avait choisi elle-même).
+- "pertinence" : 1-2 phrases adressées à la créatrice à la 2e personne du singulier (« tu peux… », « ta communauté… » ; jamais « vous », « elle », son prénom ni le nom de sa marque), qui disent CONCRÈTEMENT ce qu'elle peut faire de cette actu. Lien naturel avec son univers : cite un élément précis de son profil (cible, combat, pilier, offre). Pas de lien naturel : n'écris ni jugement (« hors-sol », « sans lien avec… », « pont fragile ») ni pont fabriqué ; donne une PISTE DE RÉACTION sobre, sans citer son métier : ce que l'actu peut lui évoquer comme témoin de son époque, la question qu'elle peut poser à sa communauté, le débat qu'elle peut ouvrir.
 
 Règles :
 - "force_pont" = "fort" si la pertinence cite un élément précis du profil, "moyen" si le lien passe par une valeur ou par ce que vit sa cible, "fragile" si tu as écrit une piste de réaction (ce mot reste dans ce champ, jamais dans la pertinence).
@@ -254,6 +256,14 @@ Analyse maintenant.`;
         ? {}
         : { angle_mode: "reaction" as const }),
     };
+
+    // Le « 💡 » tutoie toujours (essai du 29/11/2026 : « vous pourriez… », « elle
+    // peut… » malgré la consigne ; même garde que newsjacking-ai/pertinence-tu.ts).
+    try {
+      await enforceAudienceAddressInFields({ actus: [actu] }, ["actus[].pertinence"], "tu", { pass: applyAudienceAddressPass, abortTimeoutMs: 20_000, scope: "newsjacking-from-url:pertinence", logger: (m) => console.log(`[newsjacking-from-url] ${m}`) });
+    } catch (e) {
+      console.warn("[newsjacking-from-url] passe tu/vous en échec", (e as Error).message);
+    }
 
     // 4. Log usage (1 crédit, même catégorie que la recherche)
     try {
