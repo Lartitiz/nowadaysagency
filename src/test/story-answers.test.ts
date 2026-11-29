@@ -144,4 +144,8 @@ describe("deux chemins (29/11/2026)", () => {
     expect(STORY_GOAL_BRIEF.envoyer).toMatch(/partage ce post/);
     expect(STORY_GOAL_BRIEF.enregistrer).toMatch(/geste concret/);
   });
+  it("chaque chemin finit sur son geste : aucune question après (essai réel du 29/11)", () => {
+    expect(STORY_GOAL_BRIEF.enregistrer).toMatch(/DERNIÈRE chose écrite[^.]*: rien après, ni question/);
+    expect(STORY_GOAL_BRIEF.envoyer).toMatch(/DERNIÈRE chose écrite[^.]*: pas de question après/);
+  });
 });
