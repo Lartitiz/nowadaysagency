@@ -3,6 +3,7 @@ import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/re
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import CreerUnifie from '@/pages/CreerUnifie';
+import { ideaCreateLink } from '@/lib/idea-create-link';
 import { loadFlowState, saveFlowState, setFlowUserId, setFlowWorkspaceId } from '@/hooks/use-flow-persistence';
 
 // Assistant d'idées ouvert depuis une vidéo LinkedIn (29/11/2026) : l'idée
@@ -101,6 +102,13 @@ describe("Idée « vidéo LinkedIn » gardée dans Mes idées puis ouverte dans 
   it('canal LinkedIn : le parcours part en vidéo LinkedIn', async () => {
     ouvrirIdee('linkedin');
     await waitFor(() => expect(mocks.formatNext).toHaveBeenCalledWith('reel', undefined, expect.objectContaining({ linkedinCarousel: true })));
+  });
+
+  it('page Mes idées (lien de ideaCreateLink, sans `fromIdeas`) : vidéo LinkedIn aussi', async () => {
+    const link = ideaCreateLink({ id: 'i1', titre: 'Mon raté', format: 'reel', canal: 'linkedin', objectif: 'visibilite', angle: 'Un angle' } as any);
+    const [pathname, search] = link.to.split('?');
+    render(<StrictMode><MemoryRouter initialEntries={[{ pathname, search: `?${search}`, state: link.state }]}><Routes><Route path="/creer" element={<CreerUnifie />} /></Routes></MemoryRouter></StrictMode>);
+    await waitFor(() => expect(mocks.formatNext).toHaveBeenCalledWith('reel', 'Un angle', expect.objectContaining({ linkedinCarousel: true })));
   });
 
   it('canal Instagram : reel Instagram, comme avant', async () => {
