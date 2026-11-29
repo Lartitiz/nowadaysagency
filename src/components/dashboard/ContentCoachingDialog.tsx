@@ -33,7 +33,7 @@ const STAGE_LABELS: Record<Progress["stage"], string> = { preparation: "Je cherc
 const CHANNELS = [{ id: "instagram", label: "Instagram" }, { id: "linkedin", label: "LinkedIn" }, { id: "pinterest", label: "Pinterest" }, { id: "newsletter", label: "Newsletter" }];
 const FORMATS: Record<string, Array<{ id: string; label: string }>> = {
   instagram: [{ id: "post", label: "Post" }, { id: "carousel", label: "Carrousel" }, { id: "reel", label: "Reel" }, { id: "story", label: "Story" }],
-  linkedin: [{ id: "linkedin", label: "Post" }, { id: "carousel", label: "Carrousel" }],
+  linkedin: [{ id: "linkedin", label: "Post" }, { id: "carousel", label: "Carrousel" }, { id: "reel", label: "Vidéo" }],
   pinterest: [{ id: "pinterest", label: "Épingle texte" }, { id: "pinterest_visual", label: "Épingle visuelle" }],
   newsletter: [{ id: "newsletter", label: "Newsletter" }],
 };

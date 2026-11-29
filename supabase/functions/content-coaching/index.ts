@@ -61,7 +61,7 @@ Deno.serve(async (req) => {
     // Research runs again when an assertion needs support. No client URL is trusted.
     const deepen = body.deepen_idea ? parseDeepIdea(body.deepen_idea) : undefined;
     if (body.deepen_idea && !deepen) return json({ error: "Cette idée ne peut pas être approfondie. Relance une sélection." }, 400);
-    const input = { context, history: JSON.stringify([...posts, ...saved, ...generated]).slice(0, 6500), subject, objective: text(a.objectif, 50) || "auto", channel, format: text(a.format, 50) || "auto", previous, deepen: deepen || undefined, refinement: text(body.refinement, 1000) };
+    const input = { context, history: JSON.stringify([...posts, ...saved, ...generated]).slice(0, 6500), subject, objective: text(a.objectif, 50) || "auto", channel, format: (channel === "linkedin" && a.format === "reel" ? "vidéo face caméra pour LinkedIn (ne dis jamais « reel »)" : text(a.format, 50)) || "auto", previous, deepen: deepen || undefined, refinement: text(body.refinement, 1000) };
     const run = async (onEvent?: Parameters<typeof generateDeepIdeas>[0]["onEvent"]) => {
       const result = await generateDeepIdeas({ ...input, onEvent });
       await logUsage(user.id, "suggestion", "content_coaching", result.usage.total_tokens, result.usage.model, workspace);
