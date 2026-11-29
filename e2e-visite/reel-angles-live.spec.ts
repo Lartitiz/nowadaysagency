@@ -15,6 +15,10 @@
  *     se voit jamais quand tout va bien.
  *  2. « parcours réel » — LUNDI ou FORCE_REEL_ANGLES=1, ~1-2 crédits : vrais angles,
  *     sélection, script généré.
+ *  3. « vidéo LinkedIn » — LUNDI ou FORCE_VIDEO_LINKEDIN=1, ~2 crédits (29/11/2026) :
+ *     le même parcours ouvert côté LinkedIn (#2203), jusqu'à la légende réécrite
+ *     pour LinkedIn. Lancé par le bilan du lundi (la visite du matin est éteinte),
+ *     il couvre aussi le chemin commun du reel : questions, angles, script.
  *
  * ⚠️ Signal « génération finie » d'un reel = les onglets du parcours (`role=tab` :
  * Script / Tournage / Montage / Légende). PAS `publish-or-schedule` : depuis la
@@ -34,10 +38,12 @@ fs.mkdirSync(SHOTS, { recursive: true });
 const SUJET = "Pourquoi je refuse de brader mes savons alors qu'on me le demande tout le temps";
 
 const CREATIVE_FLOW = "**/functions/v1/creative-flow";
+const LINKEDIN_AI = "**/functions/v1/linkedin-ai";
+const LIGNE_VIDEO = "🎬 Vidéo LinkedIn, légende :";
 const QUESTIONS_SEUIL_S = 15;
 
-/** /creer → sujet → Instagram → Reel → questions passées → écran des angles. */
-async function allerJusquAuxAngles(page: Page, reponse?: string): Promise<boolean> {
+/** /creer → sujet → Instagram › Reel (ou LinkedIn › Vidéo) → questions passées → écran des angles. */
+async function allerJusquAuxAngles(page: Page, reponse?: string, canal: "instagram" | "linkedin" = "instagram"): Promise<boolean> {
   await page.goto("/creer?new=1", { waitUntil: "networkidle" });
   const closeBtn = page.locator('[data-testid="branding-banner-close"], button[aria-label*="ermer"]').first();
   if (await closeBtn.isVisible({ timeout: 2000 }).catch(() => false)) await closeBtn.click();
@@ -47,8 +53,14 @@ async function allerJusquAuxAngles(page: Page, reponse?: string): Promise<boolea
   await textarea.fill(SUJET);
   await page.getByRole("button", { name: /^(suivant|continuer)$/i }).first().click();
 
-  await page.getByRole("button", { name: /instagram/i }).first().click();
-  const reelCard = page.getByText("Reel", { exact: true }).first();
+  if (canal === "linkedin") await page.getByTestId("creer-channel-linkedin").click();
+  else await page.getByRole("button", { name: /instagram/i }).first().click();
+  const reelCard = page.getByText(canal === "linkedin" ? "Vidéo" : "Reel", { exact: true }).first();
+  if (canal === "linkedin" && !(await reelCard.waitFor({ state: "visible", timeout: 15000 }).then(() => true).catch(() => false))) {
+    // L'écran d'avant #2203 : LinkedIn ne proposait que Post et Carrousel.
+    console.log(`${LIGNE_VIDEO} 🟠 pas de carte « Vidéo » côté LinkedIn (le format a disparu de l'écran des formats)`);
+    throw new Error("LinkedIn ne propose pas le format « Vidéo »");
+  }
   await expect(reelCard).toBeVisible({ timeout: 15000 });
   await reelCard.click();
 
@@ -70,7 +82,7 @@ async function allerJusquAuxAngles(page: Page, reponse?: string): Promise<boolea
   // 15 s, un essai du serveur a été coupé et relancé : lire les lignes `questions_duree`
   // des journaux de creative-flow (contexte_ms = base lente, ia_ms = IA bloquée).
   const attenteS = (Date.now() - debutQuestions) / 1000;
-  console.log(`⏱️ Questions du reel : ${attenteS <= QUESTIONS_SEUIL_S ? "✅" : "🟠"} affichées en ${attenteS.toFixed(1)} s (seuil ${QUESTIONS_SEUIL_S} s)`);
+  console.log(`⏱️ Questions ${canal === "linkedin" ? "de la vidéo LinkedIn" : "du reel"} : ${attenteS <= QUESTIONS_SEUIL_S ? "✅" : "🟠"} affichées en ${attenteS.toFixed(1)} s (seuil ${QUESTIONS_SEUIL_S} s)`);
   // Lundi : on répond à la 1re question (sonde 🔢 des chiffres gardés), puis
   // « Générer avec mes précisions » (ou « Générer » s'il n'y a qu'une question).
   const champ = page.locator('textarea[id^="creation-question-"]').first();
@@ -376,4 +388,95 @@ test("angles du reel : parcours réel jusqu'au script (lundi, ~1-2 crédits)", a
       : `🔢 Reel, chiffres de sa réponse : 🟠 aucun des ${CHIFFRES_REPONSE.length} prix de sa réponse dans le script (la relecture les a-t-elle effacés ? voir reelNumberSources, #2193)`);
   }
   console.log(`✅ Reel généré depuis un angle choisi (${nb} angles proposés)`);
+});
+
+// 🎬 Sonde du 29/11/2026 (#2203, accord de Laetitia) : la vidéo côté LinkedIn.
+// Ce que rien d'autre ne voit : la carte « Vidéo » qui disparaît de LinkedIn, ou
+// la légende LinkedIn qui n'arrive plus (l'écran dit alors « n'a pas pu être
+// écrite », sans erreur ailleurs). La légende Instagram du script ne doit
+// jamais s'afficher à sa place, ni les stories de relance.
+test("vidéo LinkedIn : parcours réel jusqu'à la légende LinkedIn (lundi, ~2 crédits)", async ({ page, viewport }) => {
+  const isMonday = new Date().getDay() === 1;
+  test.skip(!isMonday && !process.env.FORCE_VIDEO_LINKEDIN, "lundi uniquement (coût ~2 crédits/semaine)");
+  test.skip((viewport?.width ?? 0) < 1024, "desktop uniquement (coût réel)");
+  test.setTimeout(900_000);
+
+  // Essai de la ligne 🎬 : `SONDE_SANS_LEGENDE_LINKEDIN=1` coupe la fonction qui
+  // écrit la légende (comme une fonction pas redéployée). La ligne doit passer au 🟠.
+  if (process.env.SONDE_SANS_LEGENDE_LINKEDIN) {
+    await page.route(LINKEDIN_AI, (route) =>
+      route.request().method() !== "POST"
+        ? route.continue()
+        : route.fulfill({
+            status: 500,
+            headers: { "content-type": "application/json", "access-control-allow-origin": "*" },
+            body: JSON.stringify({ error: "coupée par l'essai de la sonde" }),
+          }),
+    );
+  }
+
+  // La demande de légende : est-elle partie, en disant que c'est une vidéo ?
+  let demande: { status: number; video: boolean } | null = null;
+  page.on("response", (res) => {
+    if (res.url().includes("/functions/v1/")) {
+      console.log(`⏱️ ${res.url().split("/functions/v1/")[1].split("?")[0]} → ${res.status()}`);
+    }
+    if (!res.url().includes("/functions/v1/linkedin-ai") || res.request().method() !== "POST") return;
+    let body: any = {};
+    try { body = res.request().postDataJSON() ?? {}; } catch { /* corps non JSON */ }
+    if (body.action === "caption-for-carousel") demande = { status: res.status(), video: body.media_kind === "video" };
+  });
+
+  await allerJusquAuxAngles(page, undefined, "linkedin");
+  const a = angles(page);
+  await Promise.race([
+    a.cartes.first().waitFor({ state: "visible", timeout: 180_000 }),
+    a.repli.waitFor({ state: "visible", timeout: 180_000 }),
+  ]);
+  if (await a.repli.isVisible().catch(() => false)) {
+    console.log(`${LIGNE_VIDEO} 🟠 pas vérifiée (aucun angle proposé, le script n'a pas été écrit)`);
+    throw new Error("step \"hooks\" n'a rendu aucun angle pour une vidéo LinkedIn");
+  }
+  await a.cartes.first().click();
+  await a.ecrire.click();
+  console.log("🚀 Angle choisi, script de la vidéo LinkedIn lancé");
+
+  await expect(page.getByRole("tab", { name: /^Script$/ })).toBeVisible({ timeout: 780_000 });
+  const scriptPret = Date.now();
+  await page.getByRole("tab", { name: /^Légende$/ }).click();
+
+  const legende = page.getByTestId("linkedin-video-caption");
+  const attente = page.getByTestId("linkedin-video-caption-pending");
+  const rate = attente.getByText(/n'a pas pu être écrite/i);
+  // 150 s : la demande de légende se coupe d'elle-même à 110 s.
+  await Promise.race([
+    legende.waitFor({ state: "visible", timeout: 150_000 }),
+    rate.waitFor({ state: "visible", timeout: 150_000 }),
+  ]).catch(() => {});
+  // Le message d'échec peut s'afficher un instant avant que la demande parte.
+  if (!(await legende.isVisible().catch(() => false))) await legende.waitFor({ state: "visible", timeout: 5_000 }).catch(() => {});
+  const arrivee = await legende.isVisible().catch(() => false);
+  const apresS = ((Date.now() - scriptPret) / 1000).toFixed(0);
+  await page.screenshot({ path: path.join(SHOTS, "video-linkedin-legende.png"), fullPage: true });
+
+  if (!arrivee) {
+    const vu = ((await attente.innerText().catch(() => "")) || "rien à l'écran").replace(/\s+/g, " ").trim().slice(0, 120);
+    const d = demande as { status: number; video: boolean } | null;
+    console.log(`${LIGNE_VIDEO} 🟠 jamais arrivée (${d ? `linkedin-ai a répondu ${d.status}` : "aucune demande partie vers linkedin-ai"} ; à l'écran : « ${vu} »)`);
+  } else {
+    const texte = (await legende.locator("p").allInnerTexts()).join("\n");
+    const hashtags = ((await legende.innerText()).match(/#[\p{L}\d_]+/gu) ?? []).length;
+    const d = demande as { status: number; video: boolean } | null;
+    const defauts = [
+      texte.length < 200 ? `trop courte (${texte.length} caractères)` : "",
+      hashtags > 2 ? `${hashtags} hashtags (2 au plus sur LinkedIn)` : "",
+      /carrousel|\bslides?\b|\bPDF\b/i.test(texte) ? "elle parle de carrousel ou de slides" : "",
+      (await page.getByText(/À poster en story dans l'heure/i).first().isVisible().catch(() => false)) ? "les stories de relance d'Instagram sont affichées" : "",
+      d && !d.video ? "la demande est partie sans dire que c'est une vidéo" : "",
+    ].filter(Boolean);
+    console.log(defauts.length
+      ? `${LIGNE_VIDEO} 🟠 ${defauts.join(" ; ")}`
+      : `${LIGNE_VIDEO} ✅ écrite pour LinkedIn ${apresS} s après le script (${texte.length} caractères, ${hashtags} hashtag${hashtags > 1 ? "s" : ""})`);
+  }
+  expect(arrivee, "la légende LinkedIn de la vidéo n'est jamais arrivée").toBe(true);
 });
