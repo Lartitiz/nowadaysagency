@@ -13,7 +13,10 @@
 // contenu raconte SA scène au lieu d'un vécu inventé.
 import { invokeWithTimeout } from "@/lib/invoke-with-timeout";
 
-export type StoryBeat = "scene" | "paroles" | "ressenti" | "declic";
+export type StoryBeat =
+  | "scene" | "paroles" | "ressenti" | "declic"
+  // Deux chemins (29/11/2026) : « à enregistrer » et « à envoyer ».
+  | "croyance" | "preuve" | "geste" | "injustice" | "destinataire";
 export interface StoryQuestion { id: StoryBeat; question: string; placeholder: string }
 export interface StoryAnswer { id: StoryBeat; question: string; answer: string }
 export interface StoryIdea { titre: string; angle: string }
@@ -28,9 +31,61 @@ export const GENERIC_STORY_QUESTIONS: StoryQuestion[] = [
   { id: "declic", question: "Qu'est-ce que tu veux que tes lectrices en retiennent ?", placeholder: "Ce que tu en as tiré, en une phrase." },
 ];
 
+/**
+ * Deux chemins (demande de Laetitia du 29/11/2026) : faire sortir une histoire qui
+ * donne une raison de partager le post (monnaie sociale). Elle choisit d'abord le
+ * but, puis 4 questions fixes qui reprennent la même histoire. Plus d'attente : les
+ * questions ne passent plus par l'IA (l'ancienne version adaptait des questions
+ * générales scène / paroles / ressenti / déclic à sa fiche).
+ */
+export type StoryGoal = "enregistrer" | "envoyer";
+
+export const STORY_PATHS: Record<StoryGoal, StoryQuestion[]> = {
+  enregistrer: [
+    { id: "croyance", question: "Quel conseil tout le monde donne dans ton métier, et que tu ne suis pas ?", placeholder: "« Il faut… », alors que moi je…" },
+    { id: "scene", question: "Raconte une fois où tu as fait l'inverse : avec qui, et qu'est-ce qui s'est passé ?", placeholder: "C'était avec une cliente qui…" },
+    { id: "preuve", question: "Qu'est-ce que ça a changé, concrètement ? Un chiffre, un geste ou une phrase entendue.", placeholder: "Avant elle…, maintenant elle…" },
+    { id: "geste", question: "Si une lectrice voulait essayer demain matin, elle ferait quoi en premier ?", placeholder: "D'abord, elle…" },
+  ],
+  envoyer: [
+    { id: "injustice", question: "Qu'est-ce qui t'énerve dans ton secteur, que tes clientes subissent sans le savoir ?", placeholder: "On leur fait croire que…" },
+    { id: "scene", question: "Raconte une fois où tu l'as vu de près : qui, quand, ce qui s'est passé.", placeholder: "Une cliente m'a montré…" },
+    { id: "preuve", question: "Qu'est-ce qui prouve que ce n'est pas juste ton avis ? Un chiffre, un exemple, une règle.", placeholder: "Un chiffre, une règle, un exemple vu…" },
+    { id: "destinataire", question: "À qui ta lectrice aurait envie d'envoyer ce post ?", placeholder: "À une amie qui…" },
+  ],
+};
+
+export const STORY_GOAL_LABEL: Record<StoryGoal, string> = {
+  enregistrer: "Post à enregistrer : un conseil à contre-pied",
+  envoyer: "Post à envoyer : une injustice prouvée, un ennemi commun",
+};
+
+/** Consigne d'écriture du chemin : surtout la FIN du post, qui déclenche le geste. */
+export const STORY_GOAL_BRIEF: Record<StoryGoal, string> = {
+  enregistrer: "Post fait pour être ENREGISTRÉ. Il défend un conseil à contre-pied de ce que tout le monde dit dans son métier, prouvé par son histoire. Termine par le geste concret à essayer (sa réponse « demain matin »), assez clair pour qu'on garde le post pour l'appliquer.",
+  envoyer: "Post fait pour être ENVOYÉ à quelqu'un. Il nomme une injustice que ses clientes subissent sans le savoir, prouvée par son histoire et sa preuve (jamais un coup de gueule sans preuve). Termine en pensant à la personne à qui on l'enverrait (sa réponse « à qui »), sans écrire « partage ce post ».",
+};
+
+/** Le chemin d'une histoire, lu dans ses réponses (les anciennes histoires n'en ont pas). */
+export function storyGoalOf(answers: StoryAnswer[]): StoryGoal | null {
+  if (answers.some((a) => a.id === "croyance" || a.id === "geste")) return "enregistrer";
+  if (answers.some((a) => a.id === "injustice" || a.id === "destinataire")) return "envoyer";
+  return null;
+}
+
 /** Préfixe des clés : le modèle qui rédige voit que c'est son vécu, pas une précision. */
 export const STORY_KEY_PREFIX = "Histoire vécue · ";
 const GENERATION_ORDER: StoryBeat[] = ["scene", "ressenti", "declic", "paroles"];
+/**
+ * Avec un chemin, le serveur lit les 3 premières valeurs comme anecdote, émotion
+ * (« guide le ton de TOUT le contenu »), conviction : la scène, la consigne du
+ * chemin, puis ce qu'elle défend. La preuve et la fin suivent.
+ */
+const GOAL_ORDER: Record<StoryGoal, StoryBeat[]> = {
+  enregistrer: ["scene", "croyance", "preuve", "geste"],
+  envoyer: ["scene", "injustice", "preuve", "destinataire"],
+};
+export const STORY_GOAL_KEY = STORY_KEY_PREFIX + "But du post";
 
 const workspaceBody = (workspaceId?: string | null) => (workspaceId ? { workspace_id: workspaceId } : {});
 
@@ -49,7 +104,7 @@ export function fallbackStoryIdea(answers: StoryAnswer[]): StoryIdea {
   const firstSentence = (s: string) => (s.trim().split(/(?<=[.!?…])\s/)[0] || s).trim();
   const cut = (s: string, words: number) => { const w = s.split(/\s+/); return w.length > words ? w.slice(0, words).join(" ") + "…" : s; };
   const scene = filled.find((a) => a.id === "scene")?.answer || filled[0]?.answer || "";
-  const declic = filled.find((a) => a.id === "declic")?.answer || "";
+  const declic = filled.find((a) => a.id === "declic" || a.id === "croyance" || a.id === "injustice")?.answer || "";
   return { titre: cut(firstSentence(scene), 14), angle: declic ? cut(firstSentence(declic), 30) : "" };
 }
 
@@ -57,8 +112,12 @@ export function fallbackStoryIdea(answers: StoryAnswer[]): StoryIdea {
 export async function fetchStoryIdea(answers: StoryAnswer[], workspaceId?: string | null): Promise<StoryIdea> {
   const filled = answers.filter((a) => a.answer.trim());
   if (filled.length === 0) return { titre: "", angle: "" };
+  // Le but voyage dans la 1re question (le serveur garde 4 paires au plus) : le
+  // titre proposé annonce le conseil à contre-pied ou l'injustice.
+  const goal = storyGoalOf(filled);
+  const pairs = filled.map(({ question, answer }, i) => ({ question: i === 0 && goal ? `[${STORY_GOAL_LABEL[goal]}] ${question}` : question, answer }));
   const { data, error } = await invokeWithTimeout("content-coaching", {
-    body: { mode: "story_idea", story_answers: filled.map(({ question, answer }) => ({ question, answer })), ...workspaceBody(workspaceId) },
+    body: { mode: "story_idea", story_answers: pairs, ...workspaceBody(workspaceId) },
   }, 40000);
   const idea = data?.idea;
   if (error || !idea || typeof idea.titre !== "string" || !idea.titre.trim()) return fallbackStoryIdea(filled);
@@ -74,9 +133,19 @@ export function storyIdeaText(idea: StoryIdea): string {
 export function withStoryAnswers(answers: Record<string, string>, story: TakenStory | null | undefined): Record<string, string> {
   if (!story || story.answers.length === 0) return answers;
   const out: Record<string, string> = {};
-  for (const beat of GENERATION_ORDER) {
+  const goal = storyGoalOf(story.answers);
+  const put = (beat: StoryBeat) => {
     const a = story.answers.find((s) => s.id === beat);
     if (a && a.answer.trim()) out[STORY_KEY_PREFIX + a.question] = a.answer.trim();
+  };
+  if (goal) {
+    // La 1re réponse remplie reste l'anecdote, même si la scène a été passée.
+    const [first, ...rest] = GOAL_ORDER[goal].filter((b) => story.answers.some((a) => a.id === b && a.answer.trim()));
+    if (first) put(first);
+    out[STORY_GOAL_KEY] = STORY_GOAL_BRIEF[goal];
+    rest.forEach(put);
+  } else {
+    GENERATION_ORDER.forEach(put);
   }
   for (const [k, v] of Object.entries(answers)) if (!(k in out)) out[k] = v;
   return out;

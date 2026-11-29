@@ -87,3 +87,12 @@ describe("Précisions : ne pas redemander l'histoire", () => {
     expect(ctx).toContain("stratégie de marque");
   });
 });
+
+describe("encadré : le but du post", () => {
+  it("affiche le chemin choisi", async () => {
+    const { render, screen } = await import("@testing-library/react");
+    const { default: StoryAttached } = await import("@/components/creer/StoryAttached");
+    render(<StoryAttached story={{ subject: "s", answers: [{ id: "injustice", question: "q", answer: "a" }] }} />);
+    expect(screen.getByTestId("story-attached-goal").textContent).toMatch(/Post à envoyer/);
+  });
+});

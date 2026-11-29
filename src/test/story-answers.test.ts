@@ -5,6 +5,7 @@ import { invokeWithTimeout } from "@/lib/invoke-with-timeout";
 import {
   GENERIC_STORY_QUESTIONS, STORY_KEY_PREFIX, fallbackStoryIdea, fetchStoryIdea, fetchStoryQuestions,
   storyContextForQuestions, storyIdeaText, storyStillApplies, withStoryAnswers, type TakenStory,
+  STORY_PATHS, STORY_GOAL_BRIEF, STORY_GOAL_KEY, storyGoalOf,
 } from "@/features/creer/story/story-answers";
 
 const story: TakenStory = {
@@ -97,5 +98,50 @@ describe("appels au serveur", () => {
     expect(body.mode).toBe("story_idea");
     expect(body.story_answers).toHaveLength(1);
     expect(body.workspace_id).toBe("ws");
+  });
+});
+
+describe("deux chemins (29/11/2026)", () => {
+  const saveStory: TakenStory = {
+    subject: "Arrête de poster tous les jours",
+    answers: [
+      { id: "croyance", question: STORY_PATHS.enregistrer[0].question, answer: "Il faut poster tous les jours." },
+      { id: "scene", question: STORY_PATHS.enregistrer[1].question, answer: "Une cliente a posté deux fois par semaine." },
+      { id: "preuve", question: STORY_PATHS.enregistrer[2].question, answer: "Deux fois plus de messages." },
+      { id: "geste", question: STORY_PATHS.enregistrer[3].question, answer: "Choisir ses deux jours." },
+    ],
+  };
+  it("chaque chemin a 4 questions courtes, sans chiffre dans l'exemple", () => {
+    for (const path of Object.values(STORY_PATHS)) {
+      expect(path).toHaveLength(4);
+      for (const q of path) expect(/\d/.test(q.placeholder)).toBe(false);
+    }
+  });
+  it("le but se lit dans les réponses ; une ancienne histoire n'en a pas", () => {
+    expect(storyGoalOf(saveStory.answers)).toBe("enregistrer");
+    expect(storyGoalOf([{ id: "destinataire", question: "q", answer: "a" }])).toBe("envoyer");
+    expect(storyGoalOf(story.answers)).toBeNull();
+  });
+  it("écriture : scène en anecdote, consigne du chemin en 2e (ton), croyance en 3e (conviction), puis preuve et geste", () => {
+    const out = withStoryAnswers({ "Précision": "x" }, saveStory);
+    expect(Object.values(out)).toEqual([
+      "Une cliente a posté deux fois par semaine.",
+      STORY_GOAL_BRIEF.enregistrer,
+      "Il faut poster tous les jours.",
+      "Deux fois plus de messages.",
+      "Choisir ses deux jours.",
+      "x",
+    ]);
+    expect(Object.keys(out)[1]).toBe(STORY_GOAL_KEY);
+    expect(withStoryAnswers(out, saveStory)).toEqual(out);
+  });
+  it("scène passée : la 1re réponse remplie reste l'anecdote", () => {
+    const out = withStoryAnswers({}, { subject: "s", answers: [{ id: "injustice", question: "q", answer: "Les frais cachés." }] });
+    expect(Object.values(out)).toEqual(["Les frais cachés.", STORY_GOAL_BRIEF.envoyer]);
+  });
+  it("la consigne « à envoyer » interdit le coup de gueule sans preuve et « partage ce post »", () => {
+    expect(STORY_GOAL_BRIEF.envoyer).toMatch(/sans preuve/);
+    expect(STORY_GOAL_BRIEF.envoyer).toMatch(/partage ce post/);
+    expect(STORY_GOAL_BRIEF.enregistrer).toMatch(/geste concret/);
   });
 });
