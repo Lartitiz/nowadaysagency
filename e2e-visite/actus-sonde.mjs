@@ -15,7 +15,7 @@
  *   la plus vieille a 9 j, 0 lien d'archives, 1re à 16 s, liste à 28 s → ✅
  *
  * 🟠 dès qu'un seuil est franchi (écrits dans SEUILS, repris dans la consigne
- * du bilan) : moins de 3 actus, une actu de plus de 21 jours, deux actus sur le
+ * du bilan) : moins de 4 actus (la liste vise 5 depuis le 29/11/2026), une actu de plus de 21 jours, deux actus sur le
  * même sujet, moins de 2 familles, liste en plus de 60 s, ou erreur.
  *
  * Usage :
@@ -28,7 +28,7 @@ import fs from "fs";
 import path from "path";
 import { fileURLToPath } from "url";
 
-export const SEUILS = { actusMin: 3, joursMax: 21, famillesMin: 2, listeMaxS: 60 };
+export const SEUILS = { actusMin: 4, joursMax: 21, famillesMin: 2, listeMaxS: 60 };
 
 const cle = (v) => typeof v === "string" ? v.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim() : "";
 const archives = (url) => { try { return /\/archives?[a-z-]*(\/|$)/i.test(new URL(url).pathname); } catch { return false; } };
