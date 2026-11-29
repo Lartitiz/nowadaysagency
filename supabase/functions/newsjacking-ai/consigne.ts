@@ -29,6 +29,17 @@ export function axesDuMoment(monthLabel: string): AxeRecherche[] {
   ];
 }
 
+/**
+ * Les 3 axes d'une recherche sans demande précise : la sortie culturelle y est
+ * toujours (29/11/2026 : tirée au sort, elle manquait une fois sur deux et la
+ * liste ne parlait que de mouvements sociaux), les 2 autres au hasard.
+ */
+export function axesAuHasard(axes: AxeRecherche[], hasard: () => number = Math.random): AxeRecherche[] {
+  const culture = axes.filter((a) => a.id === "objet_culturel");
+  const autres = axes.filter((a) => a.id !== "objet_culturel").sort(() => hasard() - 0.5);
+  return [...culture, ...autres].slice(0, 3);
+}
+
 export interface ConsigneParams {
   brandingContext: string;
   universe: UniversMarque;
@@ -83,7 +94,7 @@ RÈGLE : si tu hésites entre un sujet niveau 1 et un sujet niveau 2/3, choisis 
 ACTUS CHAUDES PRÉ-SOURCÉES (cette semaine en France)
 ══════════════════════════════════════════════
 
-Voici ${hotNews.length} actu(s) chaude(s) dont on parle actuellement, déjà filtrées (pas de fait divers tragique, pas de propagande partisane). C'est ta MATIÈRE PREMIÈRE : garde toutes celles que tu peux relier honnêtement à ce dont cette personne parle (lien direct ou lien plus large). N'écarte que celles pour lesquelles tu ne saurais écrire qu'un pont forcé.
+Voici ${hotNews.length} actu(s) chaude(s) dont on parle actuellement, déjà filtrées (pas de fait divers tragique, pas de propagande partisane). C'est ta MATIÈRE PREMIÈRE : garde celles que tu peux relier honnêtement à ce dont cette personne parle (lien direct ou lien plus large), UNE SEULE par évènement de fond (voir « VARIÉTÉ » plus bas). N'écarte sinon que celles pour lesquelles tu ne saurais écrire qu'un pont forcé.
 
 ${hotNews.map((a, i) => `  ${i + 1}. "${a.titre}"
    → ${a.resume}
@@ -253,6 +264,19 @@ RÈGLE : "moyen" est une note normale pour une actu grand public (le lien passe 
 Avant d'écrire chaque sujet, demande-toi : "Si je montre cette pertinence à la personne sans contexte, est-ce qu'elle dit 'évidemment, c'est pour moi' ou est-ce qu'elle dit 'euh, pourquoi tu me parles de ça ?'". Si c'est la 2e → fragile → jette.
 
 ══════════════════════════════════════════════
+VARIÉTÉ — GARDE-FOU N°4 (OBLIGATOIRE)
+══════════════════════════════════════════════
+
+Une liste où tout parle du même sujet ne sert à rien : la personne veut pouvoir choisir.
+
+- "evenement" : le fait de fond en 2 à 4 mots, sans date. Deux articles sur le même mouvement social, la même affaire, la même sortie ou la même déclaration portent EXACTEMENT le même "evenement" (ex : « grève nationale du 24 » et « lycéens exclus après les blocages » → "mouvement social vie chère").
+- UNE SEULE actu par "evenement" : garde la plus parlante pour cette personne, jette les autres (un doublon est retiré d'office après ta réponse, ta liste en sortirait raccourcie).
+- "famille" : "societe" (mouvement social, débat, justice) | "culture" (film, série, livre, album, émission, expo) | "quotidien" (argent, consommation, travail, santé, école, logement) | "medias_people" (déclaration, personnalité, phénomène viral) | "sciences_planete" (science, technologie, environnement) | "sport".
+- Jamais plus de 2 actus de la même famille. À partir de 4 actus : au moins 3 familles différentes.
+- Au moins 1 actu de famille "culture" dès que tes recherches ont remonté une sortie de moins de 3 semaines : son pont passe par ce que l'histoire raconte, ce que vit un personnage ou le débat que la sortie ouvre chez la cible.
+- Si un seul évènement écrase la semaine, consacre tes recherches restantes à d'autres domaines au lieu de le décliner.
+
+══════════════════════════════════════════════
 INTERDIT
 ══════════════════════════════════════════════
 
@@ -276,6 +300,8 @@ FORMAT DE RÉPONSE — JSON STRICT (pas de markdown, pas de backticks)
     "source": "Nom du média, de l'institution ou de l'étude (jamais un blog de marque, une boutique ni un concurrent)",
     "source_url": "URL EXACTE d'une page trouvée par ta recherche web (OBLIGATOIRE : un sujet sans page trouvée est retiré)", "date_publication": "AAAA-MM-JJ, date de cette page",
     "type": "globale" | "niche",
+    "famille": "societe" | "culture" | "quotidien" | "medias_people" | "sciences_planete" | "sport",
+    "evenement": "le fait de fond en 2 à 4 mots (identique pour deux articles sur le même sujet)",
     "axe": "mot_qui_revient" | "obsession_collective" | "comportement_emergent" | "debat_recurrent" | "objet_culturel" | "actu_connectable",
     "ton": "confortable" | "entre_deux" | "decalant",
     "force_pont": "fort" | "moyen",
@@ -290,7 +316,7 @@ RÉPARTITION — entre 3 et 6 sujets, qualité avant quantité :
 - Idéalement 4 actus "globale" (dont tout le monde parle) + 1 ou 2 actus "niche" (l'actu de la semaine dans son secteur).
 - Jamais plus de sujets "niche" que de sujets "globale". Zéro sujet niche est acceptable.
 - Minimum : 3 sujets au total, dont au moins 2 "globale".
-- Jamais 2 sujets du même axe parmi les globales.
+- Jamais 2 sujets du même axe parmi les globales, jamais 2 sujets du même "evenement", jamais plus de 2 de la même "famille".
 - Sur N sujets, ⌈N/3⌉ sont "decalant". Aucun "fragile" ne doit être renvoyé.
 - Chaque sujet porte la date de sa page ("date_publication") : moins de 3 semaines.
 
@@ -301,5 +327,5 @@ Si vraiment rien ne fonctionne (moins de 3 actus de la semaine que tu sais relie
     ? `\n\nSUJETS DÉJÀ PROPOSÉS À L'UTILISATRICE — ne reprends AUCUNE de ces sources, ni le même sujet reformulé depuis une autre source :\n` +
       excludedUrls.map((u) => `- ${u}`).join("\n")
     : "";
-  return systemPrompt + exclusionBlock + `\n\nFais les recherches maintenant. Pour chaque sujet candidat : (1) c'est une actu datée de ces derniers jours, pas un sujet de fond ; (2) le pont cite le profil sans être forcé ; (3) registre tagué + ⌈N/3⌉ décalants ; (4) auto-évalue "force_pont" : si "fragile", jette. Écris le JSON final dès que tu as tes sujets.`;
+  return systemPrompt + exclusionBlock + `\n\nFais les recherches maintenant. Pour chaque sujet candidat : (1) c'est une actu datée de ces derniers jours, pas un sujet de fond ; (2) le pont cite le profil sans être forcé ; (3) registre tagué + ⌈N/3⌉ décalants ; (3 bis) un seul sujet par "evenement", des familles variées ; (4) auto-évalue "force_pont" : si "fragile", jette. Écris le JSON final dès que tu as tes sujets.`;
 }

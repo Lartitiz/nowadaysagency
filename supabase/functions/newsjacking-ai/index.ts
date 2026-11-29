@@ -23,9 +23,9 @@ const UNIVERSE_TOOL: AnthropicTool = {
   },
 };
 import { fetchHotNews, evergreenPatternsForMode, type PerplexityActu } from "../_shared/perplexity.ts";
-import { actusDeSecours, garderActusFraiches, garderActusSourcees, normaliserActus, pagesTrouvees } from "./sources.ts";
+import { actusDeSecours, famillesDe, garderActusFraiches, garderActusSourcees, normaliserActus, pagesTrouvees, unParEvenement } from "./sources.ts";
 import { tutoyerPertinences } from "./pertinence-tu.ts";
-import { axesDuMoment, construireConsigne } from "./consigne.ts";
+import { axesAuHasard, axesDuMoment, construireConsigne } from "./consigne.ts";
 import { actusCompletes, lireFluxRecherche, texteDesBlocs, type SuiviFlux } from "./flux.ts";
 import { clientStillThere, runWithHeartbeatSSE, type StatusEmitter } from "../_shared/anthropic-stream.ts";
 
@@ -409,7 +409,7 @@ async function chercher(req: Request, body: Record<string, unknown>, corsHeaders
       const remaining = AXES.filter((a) => !wantedIds.has(a.id)).sort(() => Math.random() - 0.5);
       pickedAxes = [...matched, ...remaining].slice(0, Math.max(3, matched.length));
     } else {
-      pickedAxes = [...AXES].sort(() => Math.random() - 0.5).slice(0, 3);
+      pickedAxes = axesAuHasard(AXES);
     }
 
     const consigne = construireConsigne({ brandingContext, universe, nicheLabel, cibleRaw, combatCause, activityRaw, monthLabel, hotNews, intentVibeLabels, intentCustom, macroMode, scoopMode, pickedAxes, nicheQueries, excludedUrls });
@@ -441,15 +441,15 @@ async function chercher(req: Request, body: Record<string, unknown>, corsHeaders
     // (sources.ts, 18/10/2026), moins de 3 semaines (5 en mode scoop).
     const evergreenList = evergreenPatternsForMode(scoopMode ? "scoop" : "default");
     const maxJours = scoopMode ? 35 : 21;
-    const trier = (brutes: unknown[], contenu: unknown[], journal: boolean) => {
+    const trier = (brutes: unknown[], contenu: unknown[], journal: boolean, vus = new Set<string>()) => {
       const normales = normaliserActus(brutes, stripCitations).filter((a) => !evergreenList.some((rx) => rx.test(`${a?.titre || ""} ${a?.resume || ""} ${a?.pertinence || ""}`)));
       const sourcees = garderActusSourcees(normales, pagesTrouvees(contenu, hotNews));
-      const fraiches = garderActusFraiches(sourcees.gardees, maxJours);
-      if (journal) console.log(`[newsjacking] tri : ${brutes.length} → ${fraiches.gardees.length} ; sans page : ${sourcees.retirees.join(" | ") || "aucune"} ; trop vieilles : ${fraiches.retirees.join(" | ") || "aucune"}`);
-      return fraiches.gardees;
+      const fraiches = garderActusFraiches(sourcees.gardees, maxJours), variees = unParEvenement(fraiches.gardees, vus);
+      if (journal) console.log(`[newsjacking] tri : ${brutes.length} → ${variees.gardees.length} ; sans page : ${sourcees.retirees.join(" | ") || "aucune"} ; trop vieilles : ${fraiches.retirees.join(" | ") || "aucune"} ; même évènement : ${variees.retirees.join(" | ") || "aucune"} ; familles : ${famillesDe(variees.gardees)}`);
+      return variees.gardees;
     };
 
-    const allContent: unknown[] = [];
+    const allContent: unknown[] = [], vusEnDirect = new Set<string>();
     let montrees = 0;
     const suivi: SuiviFlux = emit ? {
       onRequete: (requete) => emit("recherche", { requete }),
@@ -458,7 +458,7 @@ async function chercher(req: Request, body: Record<string, unknown>, corsHeaders
         if (pretes.length <= montrees) return;
         const nouvelles = sanitizeStyleDeep(pretes.slice(montrees));
         montrees = pretes.length;
-        for (const actu of trier(nouvelles, [...allContent, ...blocs], false)) emit("actu", { actu });
+        for (const actu of trier(nouvelles, [...allContent, ...blocs], false, vusEnDirect)) emit("actu", { actu });
       },
     } : {};
     const appeler = (stream: boolean) => fetch("https://api.anthropic.com/v1/messages", {

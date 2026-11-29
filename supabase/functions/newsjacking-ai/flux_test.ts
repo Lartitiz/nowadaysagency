@@ -5,8 +5,8 @@
 
 import { assertEquals, assertRejects } from "https://deno.land/std@0.224.0/assert/mod.ts";
 import { actusCompletes, lireFluxRecherche } from "./flux.ts";
-import { garderActusFraiches, actusDeSecours } from "./sources.ts";
-import { construireConsigne, axesDuMoment } from "./consigne.ts";
+import { garderActusFraiches, actusDeSecours, cleEvenement, famillesDe, normaliserActus, unParEvenement } from "./sources.ts";
+import { construireConsigne, axesAuHasard, axesDuMoment } from "./consigne.ts";
 
 const flux = (evenements: unknown[]) =>
   new Response(evenements.map((e) => `event: x\ndata: ${JSON.stringify(e)}\n\n`).join("")).body!;
@@ -98,4 +98,45 @@ Deno.test("consigne par défaut : part du grand public, plus de micro-phénomèn
   // Le mode « actu choc » garde sa consigne propre.
   const scoop = construireConsigne({ ...base, scoopMode: true });
   if (!scoop.includes("ACTU CHOC À REBONDIR") || scoop.includes("RECHERCHES SECTEUR")) throw new Error("consigne scoop altérée");
+});
+
+Deno.test("unParEvenement : une seule actu par évènement, la première écrite, même en cours de route", () => {
+  const actus = [
+    { titre: "Grève nationale", evenement: "Mouvement social vie chère" },
+    { titre: "Sortie du film", evenement: "film de la semaine" },
+    { titre: "Lycéens exclus", evenement: "mouvement social, vie chère !" },
+    { titre: "Sans évènement nommé" },
+    { titre: "Autre sans évènement" },
+  ];
+  const { gardees, retirees } = unParEvenement(actus);
+  assertEquals(gardees.map((a) => a.titre), ["Grève nationale", "Sortie du film", "Sans évènement nommé", "Autre sans évènement"]);
+  assertEquals(retirees.length, 1);
+  // Montrées une à une pendant la recherche : même résultat que la liste finale.
+  const vus = new Set<string>();
+  const enDirect = actus.flatMap((a) => unParEvenement([a], vus).gardees);
+  assertEquals(enDirect.map((a) => a.titre), gardees.map((a) => a.titre));
+  assertEquals(cleEvenement("  Élections à l'école "), "elections a l ecole");
+});
+
+Deno.test("variété : la sortie culturelle est toujours cherchée, familles lues et comptées", () => {
+  const axes = axesDuMoment("novembre 2026");
+  for (let i = 0; i < 20; i++) {
+    const pris = axesAuHasard(axes);
+    assertEquals(pris.length, 3);
+    assertEquals(pris[0].id, "objet_culturel");
+    assertEquals(new Set(pris.map((a) => a.id)).size, 3);
+  }
+  const normales = normaliserActus([{ titre: "A", famille: "culture", evenement: "x".repeat(200) }, { titre: "B", famille: "inventée" }], (t) => t);
+  assertEquals(normales[0].famille, "culture");
+  assertEquals(normales[0].evenement.length, 80);
+  assertEquals(normales[1].famille, undefined);
+  assertEquals(famillesDe([{ famille: "societe" }, { famille: "societe" }, { famille: "culture" }, {}]), "societe 2, culture 1, ? 1");
+  const consigne = construireConsigne({
+    brandingContext: "PROFIL", universe: { univers_emotionnel: [], moments_de_vie_cible: [], valeurs_combat: [], themes_lifestyle: [] },
+    nicheLabel: "communication", cibleRaw: "", combatCause: "", activityRaw: "", monthLabel: "novembre 2026", hotNews: [],
+    intentVibeLabels: [], intentCustom: "", macroMode: false, scoopMode: false, pickedAxes: axesAuHasard(axes), nicheQueries: ["q1", "q2"], excludedUrls: [],
+  });
+  for (const attendu of ["VARIÉTÉ — GARDE-FOU N°4", "UNE SEULE actu par \"evenement\"", "\"famille\": \"societe\" | \"culture\"", "au moins 3 familles différentes", "film série livre album émission"]) {
+    if (!consigne.includes(attendu)) throw new Error(`absent de la consigne : ${attendu}`);
+  }
 });
