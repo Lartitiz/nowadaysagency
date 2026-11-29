@@ -549,7 +549,7 @@ function Studio({
                 variant="outline"
                 onClick={() => returnToReel()}
               >
-                Retour au Reel · passage {reelReturn + 1}
+                Retour à la vidéo · passage {reelReturn + 1}
               </Button>
             )}
             <VideoStudioSessions

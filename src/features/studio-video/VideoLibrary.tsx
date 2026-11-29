@@ -19,7 +19,7 @@ export function VideoLibrary({ workspaceId }: { workspaceId: string }) {
   return <section aria-label="Mes vidéos" className="space-y-5">
     <div className="flex flex-wrap items-center justify-between gap-3">
       <div><h2 className="font-display text-2xl">Mes vidéos</h2>
-        <p className="text-sm text-muted-foreground">Les clips terminés de cet espace sont ajoutés automatiquement. Choisis « Utiliser dans un Reel » pour retrouver le clip dans le prochain montage.</p></div>
+        <p className="text-sm text-muted-foreground">Les clips terminés de cet espace sont ajoutés automatiquement. Choisis « Utiliser dans une vidéo » pour retrouver le clip dans le prochain montage.</p></div>
       <Button asChild variant="outline"><Link to="/photos/studio?tab=video">Ouvrir le Studio vidéo</Link></Button>
     </div>
     <div className="flex flex-wrap gap-3">
@@ -51,7 +51,7 @@ export function VideoLibrary({ workspaceId }: { workspaceId: string }) {
             </Link></Button>
             <Button asChild variant="ghost" size="sm"><Link to="/creer" onClick={() => {
               try { sessionStorage.setItem(`studio-video-for-reel:${workspaceId}`, job.id); } catch { /* Le clip reste sélectionnable dans le montage. */ }
-            }}>Utiliser dans un Reel</Link></Button>
+            }}>Utiliser dans une vidéo</Link></Button>
           </div>
           {!job.session_id && <p className="text-xs text-muted-foreground">Clip historique : aucune session associée. Sa reprise ouvre une nouvelle demande.</p>}
         </div>
