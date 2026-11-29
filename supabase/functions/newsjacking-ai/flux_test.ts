@@ -7,7 +7,7 @@ import { assertEquals, assertRejects } from "https://deno.land/std@0.224.0/asser
 import { actusCompletes, lireFluxRecherche } from "./flux.ts";
 import { garderActusFraiches, actusDeSecours, cleEvenement, famillesDe, normaliserActus, unParEvenement } from "./sources.ts";
 import { construireConsigne, axesAuHasard, axesDuMoment } from "./consigne.ts";
-import { melerCulture } from "../_shared/perplexity.ts";
+import { melerCulture, pageSansArticle } from "../_shared/perplexity.ts";
 
 const flux = (evenements: unknown[]) =>
   new Response(evenements.map((e) => `event: x\ndata: ${JSON.stringify(e)}\n\n`).join("")).body!;
@@ -156,4 +156,13 @@ Deno.test("melerCulture : une sortie culturelle en 2e place, sans doublon de lie
   assertEquals(meles.slice(0, 5).some((a) => a.titre === "film"), true);
   assertEquals(melerCulture(actus, []), actus);
   assertEquals(melerCulture([], culture.slice(1, 2)).map((a) => a.titre), ["film"]);
+});
+
+Deno.test("pageSansArticle : évènement, agenda et archives écartés, un vrai article gardé", () => {
+  for (const url of ["https://www.aacc.fr/evenement/semaine-de-la-communication-2026/", "https://www.lemonde.fr/en/archives-du-monde/08-11-2026/", "https://site.fr/agenda", "https://site.fr/events/salon"]) {
+    assertEquals(pageSansArticle(url), true, url);
+  }
+  for (const url of ["https://www.afp.com/fr/node/3854213", "https://www.lemonde.fr/culture/article/2026/11/08/notre-salut_1.html", "https://www.franceinfo.fr/societe/un-evenement-inattendu_1.html", "pas une adresse", undefined]) {
+    assertEquals(pageSansArticle(url), false, String(url));
+  }
 });
