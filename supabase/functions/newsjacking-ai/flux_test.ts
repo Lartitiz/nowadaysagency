@@ -182,3 +182,27 @@ Deno.test("liens : évènement et accueil écartés, archives gardées et signal
   });
   assertEquals(consigne.split("⚠️ lien = page d'archives du jour").length - 1, 1);
 });
+
+Deno.test("5 actus : une actu grand public sans pont strict reste, en piste de réaction", () => {
+  const consigne = construireConsigne({
+    brandingContext: "PROFIL", universe: { univers_emotionnel: [], moments_de_vie_cible: [], valeurs_combat: [], themes_lifestyle: [] },
+    nicheLabel: "communication", cibleRaw: "", combatCause: "", activityRaw: "", monthLabel: "novembre 2026",
+    hotNews: [{ titre: "T", resume: "R", source: "S", source_url: "https://lemonde.fr/a" }],
+    intentVibeLabels: [], intentCustom: "", macroMode: false, scoopMode: false,
+    pickedAxes: axesDuMoment("novembre 2026").slice(0, 3), nicheQueries: ["q1", "q2"], excludedUrls: [],
+  });
+  for (const attendu of ["VISE 5 sujets", 'lien="piste"', "NE LA JETTE PAS", '"lien": "direct" | "piste"', "Complète jusqu'à 5"]) {
+    if (!consigne.includes(attendu)) throw new Error(`absent de la consigne : ${attendu}`);
+  }
+  for (const interdit of ["NE RENVOIE PAS le sujet", "si \"fragile\", jette", "qualité avant quantité"]) {
+    if (consigne.includes(interdit)) throw new Error(`encore dans la consigne : ${interdit}`);
+  }
+  const [piste, direct, niche] = normaliserActus([
+    { titre: "A", lien: "piste", type: "globale" },
+    { titre: "B", lien: "direct", type: "globale" },
+    { titre: "C", lien: "piste", type: "niche" },
+  ], (t) => t);
+  assertEquals(piste.angle_mode, "reaction");
+  assertEquals(direct.angle_mode, undefined);
+  assertEquals(niche.angle_mode, undefined);
+});

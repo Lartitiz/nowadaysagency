@@ -185,6 +185,9 @@ export function normaliserActus(actus: any[], strip: (t: string) => string): any
       ton: ALLOWED_TONS.has(a.ton) ? a.ton : "entre_deux",
       force_pont: ALLOWED_PONTS.has(a.force_pont) ? a.force_pont : "moyen",
       pertinence: typeof a.pertinence === "string" ? strip(a.pertinence) : "",
+      // Actu grand public gardée sans pont strict (29/11/2026) : ses angles se
+      // traitent en réaction, pas en retour forcé au métier (newsjacking-angles).
+      ...(a.lien === "piste" && a.type !== "niche" ? { angle_mode: "reaction" } : {}),
       faits_cles: Array.isArray(a.faits_cles)
         ? a.faits_cles
             .filter((f: unknown): f is string => typeof f === "string")
