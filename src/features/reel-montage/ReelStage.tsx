@@ -204,7 +204,7 @@ export function ReelStage({ spoken, clips, page, goTo, timeline, reelHtml, onPla
 
       <p className="min-w-0 self-center text-2xs text-muted-foreground lg:self-auto lg:text-center">{label}</p>
 
-      <nav aria-label="Passages du reel" className="relative col-span-2 flex w-full items-stretch gap-1 lg:max-w-[440px]">
+      <nav aria-label="Passages de la vidéo" className="relative col-span-2 flex w-full items-stretch gap-1 lg:max-w-[440px]">
         {timeline.map((block, k) => {
           const i = block.passage;
           const clip = clips[i];

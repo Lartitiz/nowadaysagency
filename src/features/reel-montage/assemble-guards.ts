@@ -21,7 +21,7 @@ export function assembleRefusal({ needsReview, montageMode, clips }:
   if (montageMode === "filme" && clips.some(clip => clip?.source === "photo")) {
     return "Ta photo de départ ne porte pas ta voix. Pour « Je me filme », remplace-la par une prise face caméra.";
   }
-  if (!chosenClips(clips).some(Boolean)) return "Choisis au moins une vidéo avant de fabriquer ton reel.";
+  if (!chosenClips(clips).some(Boolean)) return "Choisis au moins un clip avant de fabriquer ta vidéo.";
   return null;
 }
 

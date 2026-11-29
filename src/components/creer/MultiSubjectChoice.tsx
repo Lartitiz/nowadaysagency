@@ -95,7 +95,7 @@ export default function MultiSubjectChoice({ idea, format, onIdeaChange, onSingl
         ))}
         <label className="flex items-center gap-2 pt-1 text-xs text-muted-foreground cursor-pointer">
           <Checkbox checked={keepOthers} onCheckedChange={(v) => setKeepOthers(v === true)} />
-          Ranger les autres sujets dans Mes idées, pour en faire {isReel ? "d'autres Reels" : "d'autres séquences"}
+          Ranger les autres sujets dans Mes idées, pour en faire {isReel ? (linkedIn ? "d'autres vidéos" : "d'autres Reels") : "d'autres séquences"}
         </label>
       </div>
       <button type="button" className="text-xs text-muted-foreground hover:text-primary underline-offset-2 hover:underline" disabled={saving} onClick={onSingleSubject}>

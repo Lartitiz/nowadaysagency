@@ -132,7 +132,7 @@ export function useReelRender({ initialMp4Url = null, renderKey, onPhaseChange, 
     if (previewPlan) { setPreviewOpen(true); setPreviewFocus(n => n + 1); return; }
     if (renderBusy.current || archiveBusy.current) return;
     const chosen = chosenClips(clips);
-    if (!chosen.some(Boolean)) { toast.error("Choisis au moins une vidéo avant de lire ton reel."); return; }
+    if (!chosen.some(Boolean)) { toast.error("Choisis au moins un clip avant de lire ta vidéo."); return; }
     const generation = activeRender.current.generation;
     renderBusy.current = true;
     setPreparingPreview(true);

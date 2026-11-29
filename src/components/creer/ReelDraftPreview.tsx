@@ -63,7 +63,7 @@ export function ReelDraftPreview({ draft, stage }: { draft: ReelDraft; stage?: s
       <div className="flex flex-col sm:flex-row gap-4 items-center sm:items-start">
         <div
           className="w-32 shrink-0 aspect-[9/16] rounded-2xl bg-primary/10 border border-border flex items-center justify-center p-3 overflow-hidden"
-          aria-label="Aperçu de l'accroche du reel"
+          aria-label="Aperçu de l'accroche de la vidéo"
           data-testid="reel-draft-phone"
         >
           {hookShown ? (

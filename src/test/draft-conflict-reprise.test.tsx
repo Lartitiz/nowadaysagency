@@ -7,7 +7,7 @@ vi.mock("@/integrations/supabase/client", () => ({ supabase: { from: () => ({ in
 vi.mock("@/contexts/AuthContext", () => ({ useAuth: () => ({ user: { id: "test-user" } }) }));
 vi.mock("@/hooks/use-workspace-query", () => ({ useWorkspaceId: () => "workspace" }));
 
-// QA du 12/11/2026 : « 🎬 Reprendre le reel » depuis le calendrier, avec un
+// QA du 12/11/2026 : « 🎬 Reprendre la vidéo » depuis le calendrier, avec un
 // autre contenu ouvert dans Créer, proposait « Démarrer le NOUVEAU contenu ».
 const base = { photoCount: 0, aurianaDemoActive: false, isFreshStart: false, paramSujet: "", paramIdeaId: null, paramAuto: false, paramFormat: null, paramCanal: null };
 const existingFlowState: any = { step: "result", ideaText: "Mon carrousel en cours", selectedFormat: "carousel", result: { raw: { slides: [] } } };

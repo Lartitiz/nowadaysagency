@@ -58,10 +58,10 @@ const project = (p: Partial<ReelMontageProject>): ReelMontageProject => ({
   clips: [null, null], cutaways: [null, null], voiceClips: [null, null], ...p,
 });
 /* 27/11/2026 : le bouton du bas fabrique et télécharge la vidéo (« Télécharger ma vidéo »), dans tous les modes ;
-   voir le reel entier se fait sur la vidéo (« Lire tout le reel »), sans rien fabriquer. */
+   voir le reel entier se fait sur la vidéo (« Lire toute la vidéo »), sans rien fabriquer. */
 const assemble = () => fireEvent.click(screen.getByTestId("montage-bar-make"));
 const assembleSilent = async () => { assemble(); };
-const playAll = () => fireEvent.click(screen.getByRole("button", { name: "Lire tout le reel" }));
+const playAll = () => fireEvent.click(screen.getByRole("button", { name: "Lire toute la vidéo" }));
 const settle = () => act(async () => { await Promise.resolve(); await Promise.resolve(); });
 
 beforeEach(() => {
@@ -85,7 +85,7 @@ describe("ReelMontage — voix enregistrée manquante", () => {
     render(<ReelMontage sections={SECTIONS} initialProject={project({ clips: [stock(1), stock(2)], voiceClips: [voice(1), null] })} />);
     await settle();
     assemble();
-    expect(m.toast.error).toHaveBeenCalledWith("Enregistre la voix de cette phrase, ou choisis « Sans voix » pour monter un reel muet.");
+    expect(m.toast.error).toHaveBeenCalledWith("Enregistre la voix de cette phrase, ou choisis « Sans voix » pour monter une vidéo muette.");
     expect(m.submit).not.toHaveBeenCalled();
   });
 
@@ -93,7 +93,7 @@ describe("ReelMontage — voix enregistrée manquante", () => {
     render(<ReelMontage sections={SECTIONS} initialProject={project({ clips: [stock(1), stock(2)] })} />);
     await settle();
     assemble();
-    expect(m.toast.error).toHaveBeenCalledWith("Enregistre les 2 phrases sans voix, ou choisis « Sans voix » pour monter un reel muet.");
+    expect(m.toast.error).toHaveBeenCalledWith("Enregistre les 2 phrases sans voix, ou choisis « Sans voix » pour monter une vidéo muette.");
     expect(m.submit).not.toHaveBeenCalled();
   });
 });
@@ -164,7 +164,7 @@ describe("ReelMontage — texte modifié depuis le montage", () => {
     render(<ReelMontage sections={SECTIONS} onProjectChange={onProjectChange}
       initialProject={project({ montageMode: "filme", sectionTexts: ["Ancien texte", "Phrase deux"], clips: [mine(1), mine(2)] })} />);
     await settle();
-    expect(screen.getByRole("alert")).toHaveTextContent("Le texte du Reel a changé depuis ce montage");
+    expect(screen.getByRole("alert")).toHaveTextContent("Le texte de la vidéo a changé depuis ce montage");
     expect(screen.getByTestId('montage-bar-make')).toBeDisabled();
     fireEvent.click(screen.getByRole("button", { name: "J’ai vérifié les passages" }));
     expect(screen.queryByRole("alert")).toBeNull();
@@ -299,7 +299,7 @@ describe("ReelMontage — boîte de dialogue Studio", () => {
     await screen.findByRole("button", { name: "Tester le clip Studio" });
     const props = m.panelProps.at(-1)!;
     expect(props).toMatchObject({ writable: true, showComposer: true });
-    expect(props.initialPrompt).toBe(`Plan de coupe sans texte à l'écran : montrer concrètement l'idée « ${"a".repeat(680)} ». Le plan doit pouvoir se placer sous la voix du Reel.`);
+    expect(props.initialPrompt).toBe(`Plan de coupe sans texte à l'écran : montrer concrètement l'idée « ${"a".repeat(680)} ». Le plan doit pouvoir se placer sous la voix de la vidéo.`);
   });
 });
 
@@ -463,7 +463,7 @@ describe("ReelMontage — consigne envoyée au Studio vidéo", () => {
     await settle();
     fireEvent.click(screen.getByRole("button", { name: "Créer un clip" }));
     await screen.findByRole("button", { name: "Tester le clip Studio" });
-    expect(m.panelProps.at(-1)!.initialPrompt).toBe(`Plan de coupe sans texte à l'écran : montrer concrètement l'idée « ${idea} ». Le plan doit pouvoir se placer sous la voix du Reel.`);
+    expect(m.panelProps.at(-1)!.initialPrompt).toBe(`Plan de coupe sans texte à l'écran : montrer concrètement l'idée « ${idea} ». Le plan doit pouvoir se placer sous la voix de la vidéo.`);
   });
 });
 
@@ -497,7 +497,7 @@ describe("ReelMontage — atelier du 26/11/2026 : la vidéo à gauche, un passag
     await settle();
     const stage = screen.getByTestId("reel-stage");
     // Jamais vide : le clip du passage 1, lisible au clic, avec le texte prévu à l'écran.
-    expect(within(stage).getByRole("button", { name: "Lire tout le reel" })).toBeInTheDocument();
+    expect(within(stage).getByRole("button", { name: "Lire toute la vidéo" })).toBeInTheDocument();
     expect(within(stage).getByText("Un")).toBeInTheDocument();
     // L'enregistreur est dans la carte du passage, sous « Ta voix ».
     const card = document.getElementById("studio-reel-passage-0")!;
@@ -517,7 +517,7 @@ describe("ReelMontage — atelier du 26/11/2026 : la vidéo à gauche, un passag
     await settle();
     expect(screen.queryByText("Ta voix")).toBeNull();
     playAll();
-    await screen.findByRole("region", { name: "Aperçu de ton reel" });
+    await screen.findByRole("region", { name: "Aperçu de ta vidéo" });
     expect(within(screen.getByTestId("reel-stage")).getByTestId("reel-preview-player")).toBeInTheDocument();
   });
 
@@ -593,7 +593,7 @@ describe("ReelMontage — aperçu immédiat du reel sans voix (14/11/2026)", () 
     render(<ReelMontage sections={SECTIONS} onProjectChange={onProjectChange} initialProject={project({ voiceMode: "silent", clips: [stock(1), stock(2)] })} />);
     await settle();
     playAll();
-    expect(await screen.findByRole("region", { name: "Aperçu de ton reel" })).toBeInTheDocument();
+    expect(await screen.findByRole("region", { name: "Aperçu de ta vidéo" })).toBeInTheDocument();
     expect(screen.getByTestId("reel-preview-player")).toBeInTheDocument();
     expect(m.submit).not.toHaveBeenCalled();
 
@@ -615,7 +615,7 @@ describe("ReelMontage — aperçu immédiat du reel sans voix (14/11/2026)", () 
     render(<ReelMontage sections={SECTIONS} workspaceId="space" initialProject={project({ voiceMode: "silent", clips: [studio, stock(2)] })} />);
     await settle();
     playAll();
-    await screen.findByRole("region", { name: "Aperçu de ton reel" });
+    await screen.findByRole("region", { name: "Aperçu de ta vidéo" });
     expect(m.readStudio).toHaveBeenCalledTimes(1);
     // Reel déjà préparé : la scène ne propose plus de le préparer, rien n'est reconstruit.
     await settle();
@@ -650,7 +650,7 @@ describe("ReelMontage — aperçu immédiat du reel sans voix (14/11/2026)", () 
     await settle();
     assemble();
     await waitFor(() => expect(m.submit).toHaveBeenCalledOnce());
-    expect(screen.queryByRole("region", { name: "Aperçu de ton reel" })).toBeNull();
+    expect(screen.queryByRole("region", { name: "Aperçu de ta vidéo" })).toBeNull();
   });
 });
 
@@ -677,11 +677,11 @@ describe("ReelMontage — choix déjà fait sur l'écran des accroches", () => {
   it("sans choix enregistré : la question est posée ; avec « Je ne me montre pas » : elle ne l'est plus, « Changer » reste", () => {
     localStorage.removeItem("reel_se_filme");
     const first = render(<ReelMontage sections={SECTIONS} />);
-    expect(screen.getByText("Comment veux-tu ce reel ?")).toBeInTheDocument();
+    expect(screen.getByText("Comment veux-tu cette vidéo ?")).toBeInTheDocument();
     first.unmount();
     localStorage.setItem("reel_se_filme", "non");
     render(<ReelMontage sections={SECTIONS} />);
-    expect(screen.queryByText("Comment veux-tu ce reel ?")).toBeNull();
+    expect(screen.queryByText("Comment veux-tu cette vidéo ?")).toBeNull();
     expect(screen.getByText("Changer")).toBeInTheDocument();
     localStorage.removeItem("reel_se_filme");
   });
@@ -700,7 +700,7 @@ describe("ReelMontage — lecture du reel entier et ligne de temps (27/11/2026)"
     await waitFor(() => expect(within(stage).getByTestId("reel-preview-player")).toBeInTheDocument());
     expect(m.submit).not.toHaveBeenCalled();
     // Les retouches ne concernent que le reel sans voix.
-    expect(screen.queryByRole("region", { name: "Aperçu de ton reel" })).toBeNull();
+    expect(screen.queryByRole("region", { name: "Aperçu de ta vidéo" })).toBeNull();
     // Le bouton du bas ne dit plus « Assembler » : il fabrique et télécharge.
     expect(screen.getByTestId("montage-bar-make")).toHaveTextContent("Télécharger ma vidéo");
   });
@@ -711,8 +711,8 @@ describe("ReelMontage — lecture du reel entier et ligne de temps (27/11/2026)"
     fireEvent.click(screen.getByRole("button", { name: "Démarrer la prise de test" }));
     const stage = screen.getByTestId("reel-stage");
     expect(within(stage).getByText("Ce qu’on verra pendant ta phrase 1")).toBeInTheDocument();
-    expect(within(stage).queryByRole("button", { name: "Lire tout le reel" })).toBeNull();
+    expect(within(stage).queryByRole("button", { name: "Lire toute la vidéo" })).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Arrêter la prise de test" }));
-    expect(within(stage).getByRole("button", { name: "Lire tout le reel" })).toBeInTheDocument();
+    expect(within(stage).getByRole("button", { name: "Lire toute la vidéo" })).toBeInTheDocument();
   });
 });

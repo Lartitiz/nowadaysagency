@@ -25,7 +25,7 @@ interface StudioClipDialogProps {
  */
 function studioCutawayPrompt(said: string): string {
   const idea = said.slice(0, 680).trim().replace(/[\s.…!?;:,]+$/u, "");
-  return `Plan de coupe sans texte à l'écran : montrer concrètement l'idée « ${idea} ». Le plan doit pouvoir se placer sous la voix du Reel.`;
+  return `Plan de coupe sans texte à l'écran : montrer concrètement l'idée « ${idea} ». Le plan doit pouvoir se placer sous la voix de la vidéo.`;
 }
 
 export function StudioClipDialog({ studioTarget, setStudioTarget, spoken, workspaceId, subject, sectionTexts, setPendingCutaway }: StudioClipDialogProps) {

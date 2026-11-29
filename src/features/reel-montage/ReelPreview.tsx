@@ -152,7 +152,7 @@ export function ReelPreview({ duration, tweaks, setTweaks, passages, workspaceId
 
   const locked = busy || asking;
   return (
-    <section aria-label="Aperçu de ton reel" className="space-y-3 rounded-lg border border-border bg-background p-3">
+    <section aria-label="Aperçu de ta vidéo" className="space-y-3 rounded-lg border border-border bg-background p-3">
       <div className="flex items-baseline justify-between gap-2">
         <p className="text-sm font-medium">Retoucher le montage</p>
         <span className="text-2xs text-muted-foreground">{Math.round(duration)} s</span>
