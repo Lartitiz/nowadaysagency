@@ -70,7 +70,7 @@ export function useCreerEntryInit({
 
     const fmtMapped = fmtRaw ? (FORMAT_MAP[fmtRaw] || fmtRaw) : null;
     // Post LinkedIn du calendrier : le canal choisit le générateur (calendar-entry-canal.ts).
-    const { fmt, linkedinCarousel: calendarLinkedIn } = calendarEntryFormat(fmtMapped && SUPPORTED_FORMATS.has(fmtMapped) ? fmtMapped : null, locState?.fromCalendar || paramAuto ? paramCanal || locState.canal : null); const linkedinCarousel = calendarLinkedIn || (!!locState?.fromIdeas && fmt === "reel" && paramCanal === "linkedin"); // vidéo LinkedIn gardée dans Mes idées
+    const { fmt, linkedinCarousel: calendarLinkedIn } = calendarEntryFormat(fmtMapped && SUPPORTED_FORMATS.has(fmtMapped) ? fmtMapped : null, locState?.fromCalendar || paramAuto ? paramCanal || locState.canal : null); const linkedinCarousel = calendarLinkedIn || ((!!locState?.fromIdeas || !!paramIdeaId) && fmt === "reel" && paramCanal === "linkedin"); // vidéo LinkedIn gardée dans Mes idées (page /idees : `idea_id`, fiche du calendrier : `fromIdeas`)
 
     if (fmt) setSelectedFormat(fmt);
     if (linkedinCarousel) setIsLinkedInCarousel(true);
