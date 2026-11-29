@@ -123,8 +123,10 @@ async function callSonar(opts: {
   apiKey: string;
   signal?: AbortSignal;
   mode?: "default" | "scoop";
+  /** Recherche réservée aux sorties culturelles (29/11/2026). */
+  culture?: boolean;
 }): Promise<{ actus: PerplexityActu[]; citations: string[]; raw: string }> {
-  const { niche, universKeywords, excludedUrls, recency, afterDate, todayLabel, apiKey, signal, mode = "default" } = opts;
+  const { niche, universKeywords, excludedUrls, recency, afterDate, todayLabel, apiKey, signal, mode = "default", culture = false } = opts;
 
   const universLine = universKeywords.length
     ? `Centres d'intérêt de cette personne (pour aiguiller la sélection, pas pour restreindre) : ${universKeywords.slice(0, 6).join(", ")}.`
@@ -138,7 +140,11 @@ async function callSonar(opts: {
 
   // Prompts épurés : règles stables dans le system, requête de recherche dans le user.
   // Sonar utilise le user message comme base de sa requête web → on le garde court.
-  const userPrompt = mode === "scoop"
+  const userPrompt = culture
+    ? `Date du jour : ${todayLabel}. Sorties ou diffusions depuis le ${afterLabel}.
+
+Trouve 3 sorties culturelles dont on parle en France en ce moment : un film, une série, un livre, un album, une émission ou une exposition que le grand public connaît (salles pleines, série très regardée, livre primé, album attendu). Trois œuvres différentes, de trois genres différents si possible. Pour chacune : ce qui sort, et pourquoi on en parle (succès, débat, sujet de société que l'œuvre aborde).${excludedLine}`
+    : mode === "scoop"
     ? `Date du jour : ${todayLabel}. Actus actives depuis le ${afterLabel}.
 
 Trouve 6 actus CHOC de la semaine en France qui font débat grand public — celles dont tout le monde parle en ce moment (dîners, réseaux, médias).
@@ -267,6 +273,21 @@ Pour chaque actu : titre court (<90 caractères), résumé factuel en 2 phrases,
   return { actus: enriched, citations, raw: content };
 }
 
+/** Attente maximale de la recherche culturelle, lancée en parallèle. */
+const CULTURE_ATTENTE_MS = 10_000;
+
+/**
+ * Glisse les sorties culturelles dans les actus chaudes : la première en 2e
+ * place (elle survit à la coupe à 5), la suivante en fin de liste. Pas de
+ * doublon de lien.
+ */
+export function melerCulture(actus: PerplexityActu[], culture: PerplexityActu[]): PerplexityActu[] {
+  const liens = new Set(actus.map((a) => (a.source_url || "").trim().toLowerCase()).filter(Boolean));
+  const neuves = culture.filter((c) => !c.source_url || !liens.has(c.source_url.trim().toLowerCase())).slice(0, 2);
+  if (neuves.length === 0) return actus;
+  return [...actus.slice(0, 1), neuves[0], ...actus.slice(1), ...neuves.slice(1)];
+}
+
 /**
  * Cherche jusqu'à 5-6 actus chaudes dont on parle cette semaine.
  * Applique une double validation (date + mots-clés evergreen) et retente
@@ -282,6 +303,19 @@ export async function fetchHotNews(opts: {
   mode?: "default" | "scoop";
 }): Promise<PerplexityResult> {
   const { niche, universKeywords = [], recency = "week", excludedUrls = [], apiKey, signal, mode = "default" } = opts;
+
+  // Sorties culturelles cherchées à part, en même temps que le reste
+  // (29/11/2026) : une semaine dominée par un mouvement social ne remontait
+  // aucun film, livre ni série, et la liste ne parlait que de ce mouvement.
+  // Seulement sans demande précise de la personne ; jamais bloquant, et au
+  // plus `CULTURE_ATTENTE_MS` d'attente pour ne pas retarder les premières pistes.
+  const cultureEnCours: Promise<PerplexityActu[]> = mode === "default" && universKeywords.length === 0
+    ? Promise.race([
+        callSonar({ universKeywords: [], excludedUrls, recency: "month", afterDate: new Date(Date.now() - 21 * 86_400_000), todayLabel: todayISO(), apiKey, signal, culture: true })
+          .then((r) => r.actus).catch((e) => { console.warn("[perplexity] culture (non bloquant):", (e as Error).message); return []; }),
+        new Promise<PerplexityActu[]>((ok) => setTimeout(() => ok([]), CULTURE_ATTENTE_MS)),
+      ])
+    : Promise.resolve([]);
 
   const today = new Date();
   const todayLabel = todayISO();
@@ -369,6 +403,10 @@ export async function fetchHotNews(opts: {
       console.warn("[perplexity] retry failed (non-blocking):", (e as Error).message);
     }
   }
+
+  const culture = filterPipeline(await cultureEnCours, 21);
+  if (culture.length > 0) console.log(`[perplexity] culture : ${culture.map((a) => a.titre.slice(0, 50)).join(" | ")}`);
+  kept = melerCulture(kept, culture);
 
   return {
     actus: kept,
