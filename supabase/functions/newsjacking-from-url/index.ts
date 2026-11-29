@@ -152,10 +152,10 @@ Contenu attendu :
 - "titre" : titre court et fidèle de l'article (max 110 caractères)
 - "resume" : 3-4 phrases neutres qui résument l'article (pas d'analyse, juste les faits)
 - "faits_cles" : 4 à 8 faits bruts tirés de l'article : chiffres, noms d'acteurs, dates, citations courtes, exemples nommés. Une entrée = un fait concret, max 200 caractères. Pas d'analyse, pas de reformulation marketing.
-- "pertinence" : 1-2 phrases qui expliquent CONCRÈTEMENT pourquoi/comment cette actu peut nourrir un contenu pour CETTE créatrice — cite un élément précis de son profil (cible, combat, pilier, offre). Si vraiment hors-sol : dis-le franchement et propose un angle de pont surprenant.
+- "pertinence" : 1-2 phrases écrites en « tu » à la créatrice (jamais son prénom, le nom de sa marque ni « elle »), qui disent CONCRÈTEMENT ce qu'elle peut faire de cette actu. Lien naturel avec son univers : cite un élément précis de son profil (cible, combat, pilier, offre). Pas de lien naturel : n'écris ni jugement (« hors-sol », « sans lien avec… », « pont fragile ») ni pont fabriqué ; donne une PISTE DE RÉACTION sobre, sans citer son métier : ce que l'actu peut lui évoquer comme témoin de son époque, la question qu'elle peut poser à sa communauté, le débat qu'elle peut ouvrir (29/11/2026 : l'écran affichait « Hors-sol pour Nowadays : … » sur un article qu'elle avait choisi elle-même).
 
 Règles :
-- "force_pont" = "fragile" si l'actu n'a aucun lien naturel avec son univers ET qu'aucun angle décalé n'est crédible.
+- "force_pont" = "fort" si la pertinence cite un élément précis du profil, "moyen" si le lien passe par une valeur ou par ce que vit sa cible, "fragile" si tu as écrit une piste de réaction (ce mot reste dans ce champ, jamais dans la pertinence).
 - Ne jamais inventer d'infos qui ne sont pas dans l'article.
 - "faits_cles" : ne JAMAIS fabriquer un fait absent de l'article. Mieux vaut un tableau court ou vide qu'un fait inventé. Si l'article est une tribune d'opinion sans données concrètes : renvoie [].
 - Pas de "synonyme" : titre = vraiment celui de l'article (ou très proche), pas un slogan créateur.
