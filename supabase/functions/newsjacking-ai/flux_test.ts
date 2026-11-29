@@ -7,6 +7,7 @@ import { assertEquals, assertRejects } from "https://deno.land/std@0.224.0/asser
 import { actusCompletes, lireFluxRecherche } from "./flux.ts";
 import { garderActusFraiches, actusDeSecours, cleEvenement, famillesDe, normaliserActus, unParEvenement } from "./sources.ts";
 import { construireConsigne, axesAuHasard, axesDuMoment } from "./consigne.ts";
+import { melerCulture } from "../_shared/perplexity.ts";
 
 const flux = (evenements: unknown[]) =>
   new Response(evenements.map((e) => `event: x\ndata: ${JSON.stringify(e)}\n\n`).join("")).body!;
@@ -139,4 +140,20 @@ Deno.test("variété : la sortie culturelle est toujours cherchée, familles lue
   for (const attendu of ["VARIÉTÉ — GARDE-FOU N°4", "UNE SEULE actu par \"evenement\"", "\"famille\": \"societe\" | \"culture\"", "au moins 3 familles différentes", "film série livre album émission"]) {
     if (!consigne.includes(attendu)) throw new Error(`absent de la consigne : ${attendu}`);
   }
+});
+
+Deno.test("melerCulture : une sortie culturelle en 2e place, sans doublon de lien, rien si rien trouvé", () => {
+  const actus = ["a", "b", "c", "d", "e"].map((t) => ({ titre: t, resume: "R", source: "S", source_url: `https://m.fr/${t}` }));
+  const culture = [
+    { titre: "déjà là", resume: "R", source: "S", source_url: "https://M.fr/b" },
+    { titre: "film", resume: "R", source: "Télérama", source_url: "https://telerama.fr/film" },
+    { titre: "livre", resume: "R", source: "Le Monde", source_url: "https://lemonde.fr/livre" },
+    { titre: "album", resume: "R", source: "Les Inrocks", source_url: "https://lesinrocks.com/album" },
+  ];
+  const meles = melerCulture(actus, culture);
+  assertEquals(meles.map((a) => a.titre), ["a", "film", "b", "c", "d", "e", "livre"]);
+  // La coupe à 5 de la fonction garde la sortie culturelle.
+  assertEquals(meles.slice(0, 5).some((a) => a.titre === "film"), true);
+  assertEquals(melerCulture(actus, []), actus);
+  assertEquals(melerCulture([], culture.slice(1, 2)).map((a) => a.titre), ["film"]);
 });
