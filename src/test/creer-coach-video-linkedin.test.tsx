@@ -94,3 +94,18 @@ describe("Idée choisie dans l'assistant d'idées pour une vidéo", () => {
     expect(loadFlowState()?.isLinkedInCarousel).toBeFalsy();
   });
 });
+
+describe("Idée « vidéo LinkedIn » gardée dans Mes idées puis ouverte dans /creer", () => {
+  const ouvrirIdee = (canal: string) => render(<StrictMode><MemoryRouter initialEntries={[{ pathname: '/creer', search: `?sujet=Mon+rat%C3%A9&format=reel&canal=${canal}&objectif=visibilite&idea_id=i1`, state: { fromIdeas: true, ideaId: 'i1', format: 'reel' } }]}><Routes><Route path="/creer" element={<CreerUnifie />} /></Routes></MemoryRouter></StrictMode>);
+
+  it('canal LinkedIn : le parcours part en vidéo LinkedIn', async () => {
+    ouvrirIdee('linkedin');
+    await waitFor(() => expect(mocks.formatNext).toHaveBeenCalledWith('reel', undefined, expect.objectContaining({ linkedinCarousel: true })));
+  });
+
+  it('canal Instagram : reel Instagram, comme avant', async () => {
+    ouvrirIdee('instagram');
+    await waitFor(() => expect(mocks.formatNext).toHaveBeenCalled());
+    expect(mocks.formatNext.mock.calls[0][2]?.linkedinCarousel).toBeUndefined();
+  });
+});

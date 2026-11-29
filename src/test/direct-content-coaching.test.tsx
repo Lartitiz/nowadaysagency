@@ -28,6 +28,15 @@ describe("direct coach journey", () => {
     expect(onSelect.mock.calls[0][0]).toMatchObject({ subject: "Idée 1", canal: "linkedin", format: "" });
     expect(onSelect.mock.calls[0][0].editorialAngle).toContain("Une limite essentielle");
   });
+  it("LinkedIn propose le format « Vidéo », envoyé comme vidéo LinkedIn à la création", async () => {
+    const { onSelect } = setup();
+    await screen.findByText("Idée 1");
+    const format = screen.getByLabelText("Format") as HTMLSelectElement;
+    expect([...format.options].map(o => o.text)).toEqual(["À choisir ensuite", "Post", "Carrousel", "Vidéo"]);
+    fireEvent.change(format, { target: { value: "reel" } });
+    fireEvent.click(screen.getAllByRole("button", { name: "Créer" })[0]);
+    expect(onSelect.mock.calls[0][0]).toMatchObject({ canal: "linkedin", format: "reel" });
+  });
   it("reopens cached ideas without another paid generation", async () => {
     const { rerender, view } = setup(); await screen.findByText("Idée 1");
     rerender(view({ open: false })); rerender(view());

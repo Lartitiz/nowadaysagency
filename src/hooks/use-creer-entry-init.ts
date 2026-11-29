@@ -70,7 +70,7 @@ export function useCreerEntryInit({
 
     const fmtMapped = fmtRaw ? (FORMAT_MAP[fmtRaw] || fmtRaw) : null;
     // Post LinkedIn du calendrier : le canal choisit le générateur (calendar-entry-canal.ts).
-    const { fmt, linkedinCarousel } = calendarEntryFormat(fmtMapped && SUPPORTED_FORMATS.has(fmtMapped) ? fmtMapped : null, locState?.fromCalendar || paramAuto ? paramCanal || locState.canal : null);
+    const { fmt, linkedinCarousel: calendarLinkedIn } = calendarEntryFormat(fmtMapped && SUPPORTED_FORMATS.has(fmtMapped) ? fmtMapped : null, locState?.fromCalendar || paramAuto ? paramCanal || locState.canal : null); const linkedinCarousel = calendarLinkedIn || (!!locState?.fromIdeas && fmt === "reel" && paramCanal === "linkedin"); // vidéo LinkedIn gardée dans Mes idées
 
     if (fmt) setSelectedFormat(fmt);
     if (linkedinCarousel) setIsLinkedInCarousel(true);
@@ -83,7 +83,7 @@ export function useCreerEntryInit({
       setResult({ type: format, raw });
       setEditingIdeaId(locState.ideaId || paramIdeaId || null);
       setEditorialAngle(locState.angle || paramAngle || null);
-      setIsLinkedInCarousel(format === "carousel" && paramCanal === "linkedin");
+      setIsLinkedInCarousel((format === "carousel" || format === "reel") && paramCanal === "linkedin");
       setCarouselSubMode(raw.user_slides === true ? "user_slides" : ["text", "photo", "mix", "pure_photo", "user_slides"].includes(raw.carousel_type) ? raw.carousel_type : null);
       setVisualSlides(stripFontImportLeakFromSlides(Array.isArray(raw.visual_html) ? raw.visual_html : []));
       setPinterestPinHtml(raw.pin_html || null);
