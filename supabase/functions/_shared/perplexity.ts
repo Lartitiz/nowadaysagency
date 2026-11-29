@@ -57,15 +57,33 @@ export const EVERGREEN_PATTERNS: RegExp[] = [
 ];
 
 /**
- * Le lien mène à une page d'évènement, d'agenda ou d'archives, pas à un article
- * (29/11/2026 : « La Semaine de la Communication » proposée depuis
- * aacc.fr/evenement/…, et un film dont le lien ouvrait les archives du jour
- * d'un quotidien). La consigne l'interdisait déjà ; la garde est dans le code.
+ * Le lien mène à une page d'évènement, d'agenda ou d'inscription, pas à un
+ * article (29/11/2026 : « La Semaine de la Communication » proposée depuis
+ * aacc.fr/evenement/…). La consigne l'interdisait déjà ; la garde est dans le
+ * code. Avec `accueil`, une page d'accueil de site compte aussi (une actu de
+ * secteur renvoyait vers e-marketing.fr tout court).
  */
-export function pageSansArticle(url: unknown): boolean {
+export function pageSansArticle(url: unknown, accueil = false): boolean {
   if (typeof url !== "string") return false;
   try {
-    return /\/(evenements?|events?|agenda|webinaires?|inscriptions?|archives?[a-z-]*)(\/|$)/i.test(new URL(url.trim()).pathname);
+    const chemin = new URL(url.trim()).pathname;
+    return /\/(evenements?|events?|agenda|webinaires?|inscriptions?)(\/|$)/i.test(chemin) || (accueil && chemin.replace(/\/+$/, "") === "");
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Le lien est la page d'archives du jour d'un média (20minutes.fr/archives/…,
+ * lemonde.fr/…/archives-du-monde/…). Perplexity en donne souvent : l'actu est
+ * vraie, donc ON LA GARDE (le 29/11/2026, les écarter a vidé toutes les
+ * pistes d'une recherche) ; la consigne demande seulement au modèle de mettre
+ * l'adresse de l'article s'il la trouve.
+ */
+export function pageDArchives(url: unknown): boolean {
+  if (typeof url !== "string") return false;
+  try {
+    return /\/archives?[a-z-]*(\/|$)/i.test(new URL(url.trim()).pathname);
   } catch {
     return false;
   }
@@ -361,6 +379,9 @@ export async function fetchHotNews(opts: {
     return list.filter((a) => {
       if (!a.titre || !a.resume) return false;
       if (a.source_url && excludedSet.has(a.source_url.trim().toLowerCase())) return false;
+      // Ligne de remplissage de Perplexity quand il n'a rien trouvé (« Sortie
+      // culturelle marquante — non vérifiée », « Aucune sortie vérifiable retenue »).
+      if (/non v[ée]rifi[ée]e?s?\b|\baucune?\b.*\b(v[ée]rifiable|retenue?)\b/i.test(a.titre)) return false;
       if (pageSansArticle(a.source_url)) {
         console.log(`[perplexity] dropped (page sans article): "${a.titre?.slice(0, 60)}" → ${a.source_url}`);
         return false;

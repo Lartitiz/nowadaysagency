@@ -442,7 +442,7 @@ async function chercher(req: Request, body: Record<string, unknown>, corsHeaders
     const evergreenList = evergreenPatternsForMode(scoopMode ? "scoop" : "default");
     const maxJours = scoopMode ? 35 : 21;
     const trier = (brutes: unknown[], contenu: unknown[], journal: boolean, vus = new Set<string>()) => {
-      const normales = normaliserActus(brutes, stripCitations).filter((a) => !pageSansArticle(a?.source_url) && !evergreenList.some((rx) => rx.test(`${a?.titre || ""} ${a?.resume || ""} ${a?.pertinence || ""}`)));
+      const normales = normaliserActus(brutes, stripCitations).filter((a) => !pageSansArticle(a?.source_url, true) && !evergreenList.some((rx) => rx.test(`${a?.titre || ""} ${a?.resume || ""} ${a?.pertinence || ""}`)));
       const sourcees = garderActusSourcees(normales, pagesTrouvees(contenu, hotNews));
       const fraiches = garderActusFraiches(sourcees.gardees, maxJours), variees = unParEvenement(fraiches.gardees, vus);
       if (journal) console.log(`[newsjacking] tri : ${brutes.length} → ${variees.gardees.length} ; sans page : ${sourcees.retirees.join(" | ") || "aucune"} ; trop vieilles : ${fraiches.retirees.join(" | ") || "aucune"} ; même évènement : ${variees.retirees.join(" | ") || "aucune"} ; familles : ${famillesDe(variees.gardees)}`);
