@@ -151,6 +151,9 @@ export async function buildQuestionsRequest(params: GenerateQuestionsParams, ctx
         : format === "pinterest"
         ? "post_pinterest"
         : "instagram_post",
+    // Vidéo LinkedIn : le contentType reste celui du reel (table figée), le canal
+    // voyage à part, comme pour les accroches et le script (reel-linkedin.ts).
+    ...(format === "reel" && params.channel === "linkedin" ? { channel: "linkedin" } : {}),
     context: (() => {
       const CONTEXT_MAX = 7800;
       const base = effectiveSubjectQ;
