@@ -239,18 +239,25 @@ export function buildQuestionsPrompt(params: {
   objectiveBlock: string;
   newsContextBlock: string;
   recentBriefsContext: string;
+  /** Vidéo LinkedIn (parcours du reel joué sur LinkedIn) : le contentType reste celui du reel. */
+  linkedInVideo?: boolean;
 }): { systemPrompt: string; userPrompt: string } {
   const { QUESTIONS_PREFIX, brandingContext, brandVocabBlock, context, contentType, editorialFormatLabel, angle, calendarBlock, objectiveBlock, newsContextBlock, recentBriefsContext } = params;
+  const linkedInVideo = params.linkedInVideo === true;
   // Canal détecté par inclusion : le front envoie « linkedin_post » (questions)
   // et « post_linkedin » (génération) ; une égalité stricte laissait passer
   // « linkedin_post » → canal « Instagram » dans les questions d'un parcours LinkedIn.
   // Même détection que le reste du handler (format-flags.ts, lot F3) : sans
   // contentType, le format de livraison de l'angle choisi compte aussi.
   const flagsQ = detectFormatFlags(contentType, angle);
-  const isLinkedIn = flagsQ.isLinkedIn;
+  const isLinkedIn = flagsQ.isLinkedIn || linkedInVideo;
   const isNewsletterQ = !isLinkedIn && flagsQ.isNewsletter;
   const isPinterestQ = !isLinkedIn && !isNewsletterQ && flagsQ.isPinterest;
-  const channelLabel = isLinkedIn ? "LinkedIn" : isNewsletterQ ? "Newsletter" : isPinterestQ ? "Pinterest" : "Instagram";
+  // Sans ça, une vidéo LinkedIn partait avec « Canal : Instagram » et un exemple
+  // de réponse pouvait dire « …sur Instagram » (vu en ligne le 29/11/2026).
+  const channelLabel = linkedInVideo
+    ? "LinkedIn (vidéo face caméra)\n- La personne prépare une vidéo pour LinkedIn : dans les questions et les exemples de réponse, n'écris jamais « Instagram », « reel » ni « story » ; dis « ta vidéo » et « LinkedIn »."
+    : isLinkedIn ? "LinkedIn" : isNewsletterQ ? "Newsletter" : isPinterestQ ? "Pinterest" : "Instagram";
   const linkedinStory = isLinkedIn && /storytelling|coulisses|récit|histoire/i.test([editorialFormatLabel, angle?.title].filter(Boolean).join(" "));
   const channelGuidance = linkedinStory
     ? "Questions orientées RÉCIT PERSONNEL : demande d'abord ce que la personne veut raconter d'elle-même, puis un moment réel (lieu et action) et ce qu'elle pensait ou ressentait. Son plaisir de travailler ou de transmettre peut être le sujet. N'exige ni crise, ni résultat business, ni leçon universelle. Une citation ou un dialogue ne doivent venir que d'un souvenir fourni."

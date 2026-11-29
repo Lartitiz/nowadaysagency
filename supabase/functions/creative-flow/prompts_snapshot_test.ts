@@ -619,3 +619,18 @@ Deno.test("buildGeneratePrompt — aucune lecture en base dans prompts/generate.
   assert(!/\.from\(\s*["']/.test(src), "prompts/generate.ts lit une table : passe par loadStoriesGenerateData (formats/stories.ts)");
   assert(!/\bsupabase\b/.test(src), "prompts/generate.ts reçoit un client supabase : les lectures se font dans le handler");
 });
+
+// Vidéo LinkedIn : le front garde le contentType du reel (« instagram_post »)
+// et envoie channel: "linkedin" à part. La consigne ne doit plus dire Instagram.
+Deno.test("buildQuestionsPrompt — vidéo LinkedIn : canal LinkedIn, jamais Instagram", () => {
+  const { systemPrompt } = buildQuestionsPrompt({
+    QUESTIONS_PREFIX, brandingContext: "", brandVocabBlock: "",
+    context: "Pourquoi je ne fais plus de remises sur mes créations",
+    contentType: "instagram_post", editorialFormatLabel: null, angle: ANGLE,
+    calendarBlock: "", objectiveBlock: "", newsContextBlock: "", recentBriefsContext: "",
+    linkedInVideo: true,
+  });
+  assertStringIncludes(systemPrompt, "- Canal : LinkedIn (vidéo face caméra)");
+  assertStringIncludes(systemPrompt, "Questions orientées POINT DE VUE");
+  assert(!/- Canal : Instagram/.test(systemPrompt));
+});

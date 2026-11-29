@@ -39,7 +39,7 @@ export { isExplicitlyFictionalBrief, isFactualFictionalLinkedInBrief, alignFactu
 export { photoVoiceRule } from "./shared.ts";
 export { NEWSLETTER_ADDRESS_FIELDS, applyNewsletterCorrectionPass } from "./formats/newsletter.ts";
 export { gateNumbers, _deps, POST_ADDRESS_FIELDS } from "./shared.ts";
-import { withLinkedInVideoWording } from "./formats/reel-linkedin.ts";
+import { isLinkedInVideoRequest, withLinkedInVideoWording } from "./formats/reel-linkedin.ts";
 import { buildHooksPrompt, reelHooksUsable, reelPhotoUserContent, reelPhotosOf, reelDraftPreview, reelDraftTracker } from "./formats/reel.ts";
 import { buildFollowUpPrompt, buildAdjustPrompt, buildDictationPrompt, buildAnglesPrompt, buildQuestionsPrompt } from "./prompts/assist.ts";
 export { buildFollowUpPrompt, buildAdjustPrompt, buildDictationPrompt, buildAnglesPrompt, buildQuestionsPrompt } from "./prompts/assist.ts";
@@ -246,7 +246,7 @@ serve(async (req) => {
         calendarBlock,
         objectiveBlock,
         newsContextBlock,
-        recentBriefsContext,
+        recentBriefsContext, linkedInVideo: isLinkedInVideoRequest(body),
       }));
 
     } else if (step === "follow-up") {
