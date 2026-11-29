@@ -70,22 +70,29 @@ async function allerJusquAuxAngles(page: Page, reponse?: string, canal: "instagr
   const debutQuestions = Date.now();
   await suivantFormat.click();
 
-  // Les questions (step gratuit) mettent ~10-20 s à arriver ; on les passe :
+  // Les questions (step gratuit) mettent ~3-7 s à arriver ; on les passe :
   // ce qu'on teste ici est l'écran d'APRÈS.
   const passer = page.getByRole("button", { name: /Passer les questions/i }).first();
   const genererDirect = page.getByRole("button", { name: /Générer directement/i }).first();
-  await Promise.race([
-    passer.waitFor({ state: "visible", timeout: 120_000 }),
-    genererDirect.waitFor({ state: "visible", timeout: 120_000 }),
-  ]);
+  const champ = page.locator('textarea[id^="creation-question-"]').first();
   // ⏱️ Sonde du 27/11/2026 (Loom : 30 à 50 s d'attente). Normal : 3 à 7 s. Au-delà de
   // 15 s, un essai du serveur a été coupé et relancé : lire les lignes `questions_duree`
   // des journaux de creative-flow (contexte_ms = base lente, ia_ms = IA bloquée).
+  // Corrigée le 29/11/2026 : elle chronométrait le bouton « Passer les questions »,
+  // qui s'affiche aussi pendant l'attente, et disait ✅ alors qu'aucune question
+  // n'était arrivée. Elle attend maintenant la 1re question elle-même ; l'écran de
+  // repli « Générer directement » (échec ou aucune question) est un 🟠.
+  const issue = await Promise.race([
+    champ.waitFor({ state: "visible", timeout: 120_000 }).then(() => "questions" as const),
+    genererDirect.waitFor({ state: "visible", timeout: 120_000 }).then(() => "repli" as const),
+  ]).catch(() => "rien" as const);
   const attenteS = (Date.now() - debutQuestions) / 1000;
-  console.log(`⏱️ Questions ${canal === "linkedin" ? "de la vidéo LinkedIn" : "du reel"} : ${attenteS <= QUESTIONS_SEUIL_S ? "✅" : "🟠"} affichées en ${attenteS.toFixed(1)} s (seuil ${QUESTIONS_SEUIL_S} s)`);
+  const nomQuestions = `⏱️ Questions ${canal === "linkedin" ? "de la vidéo LinkedIn" : "du reel"} :`;
+  if (issue === "questions") console.log(`${nomQuestions} ${attenteS <= QUESTIONS_SEUIL_S ? "✅" : "🟠"} affichées en ${attenteS.toFixed(1)} s (seuil ${QUESTIONS_SEUIL_S} s)`);
+  else if (issue === "repli") console.log(`${nomQuestions} 🟠 aucune question affichée après ${attenteS.toFixed(1)} s (écran de repli « Générer directement » : la demande a échoué ou n'a rien rendu)`);
+  else console.log(`${nomQuestions} 🟠 toujours pas arrivées après ${attenteS.toFixed(0)} s`);
   // Lundi : on répond à la 1re question (sonde 🔢 des chiffres gardés), puis
   // « Générer avec mes précisions » (ou « Générer » s'il n'y a qu'une question).
-  const champ = page.locator('textarea[id^="creation-question-"]').first();
   if (reponse && await champ.isVisible().catch(() => false)) {
     await champ.fill(reponse);
     const avecPrecisions = page.getByRole("button", { name: /Générer avec mes précisions/i }).first();
@@ -93,8 +100,6 @@ async function allerJusquAuxAngles(page: Page, reponse?: string, canal: "instagr
     else await page.getByTestId("creer-questions-next").click();
     return true;
   }
-  // Vidéo LinkedIn : laisser aux questions le temps d'arriver, la sonde 🎬 les relit.
-  if (canal === "linkedin") await champ.waitFor({ state: "visible", timeout: 30_000 }).catch(() => {});
   if (await passer.isVisible().catch(() => false)) await passer.click();
   else await genererDirect.click();
   return false;
@@ -448,6 +453,18 @@ test("vidéo LinkedIn : parcours réel jusqu'à la légende LinkedIn (lundi, ~2 
     texteQuestions = { nombre: liste.length, texte: liste.map((q) => `${q?.question ?? ""} ${q?.placeholder ?? ""}`).join(" ") };
   });
 
+  // Essai de la ligne ⏱️ : `SONDE_QUESTIONS_EN_PANNE=1` fait échouer la demande
+  // de questions. La ligne doit passer au 🟠 (à lancer avec SONDE_QUESTIONS_SEULES=1).
+  if (process.env.SONDE_QUESTIONS_EN_PANNE) {
+    await page.route(CREATIVE_FLOW, (route) => {
+      let etape = "";
+      try { etape = route.request().postDataJSON()?.step ?? ""; } catch { /* corps non JSON */ }
+      return route.request().method() === "POST" && etape === "questions"
+        ? route.fulfill({ status: 500, headers: { "content-type": "application/json", "access-control-allow-origin": "*" }, body: JSON.stringify({ error: "coupée par l'essai de la sonde" }) })
+        : route.continue();
+    });
+  }
+
   await allerJusquAuxAngles(page, undefined, "linkedin");
   {
     const c = canalQuestions as { canal: unknown } | null;
@@ -459,7 +476,7 @@ test("vidéo LinkedIn : parcours réel jusqu'à la légende LinkedIn (lundi, ~2 
           ...(c.canal !== "linkedin" ? ["l'écran n'a pas dit au serveur que c'est pour LinkedIn (questions écrites pour Instagram)"] : []),
           ...(motsInterdits.length ? [`mots d'un autre réseau dans les questions : ${motsInterdits.join(", ")}`] : []),
         ];
-    const lues = t ? `${t.nombre} question(s) sans « Instagram », « reel » ni « story »` : "questions passées avant d'arriver, texte non lu";
+    const lues = t && t.nombre > 0 ? `${t.nombre} question(s) sans « Instagram », « reel » ni « story »` : "aucune question reçue, texte non lu";
     console.log(`🎬 Vidéo LinkedIn, questions : ${soucis.length ? `🟠 ${soucis.join(" ; ")}` : `✅ canal LinkedIn envoyé, ${lues}`}`);
   }
   // Essai sans crédit de la seule ligne des questions : on s'arrête avant les angles.
