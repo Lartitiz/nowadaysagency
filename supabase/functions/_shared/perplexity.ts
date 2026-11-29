@@ -56,6 +56,21 @@ export const EVERGREEN_PATTERNS: RegExp[] = [
   /\bbarom[èe]tre\s+\d{4}/i,
 ];
 
+/**
+ * Le lien mène à une page d'évènement, d'agenda ou d'archives, pas à un article
+ * (29/11/2026 : « La Semaine de la Communication » proposée depuis
+ * aacc.fr/evenement/…, et un film dont le lien ouvrait les archives du jour
+ * d'un quotidien). La consigne l'interdisait déjà ; la garde est dans le code.
+ */
+export function pageSansArticle(url: unknown): boolean {
+  if (typeof url !== "string") return false;
+  try {
+    return /\/(evenements?|events?|agenda|webinaires?|inscriptions?|archives?[a-z-]*)(\/|$)/i.test(new URL(url.trim()).pathname);
+  } catch {
+    return false;
+  }
+}
+
 function formatDateUS(d: Date): string {
   const m = String(d.getMonth() + 1).padStart(2, "0");
   const day = String(d.getDate()).padStart(2, "0");
@@ -192,7 +207,7 @@ Règles de tri permanentes :
 
 Source : un média grand public reconnu (presse nationale ou régionale, radio, télévision, agence de presse). Jamais un agrégateur d'actus, un blog d'entreprise ni un site que le grand public ne connaît pas.
 
-Pour chaque actu : titre court (<90 caractères), résumé factuel en 2 phrases, nom du média source principal, URL de l'article (obligatoire), date_publication YYYY-MM-DD (date affichée sur l'article, pas date du jour, pas date d'un événement annoncé).`;
+Pour chaque actu : titre court (<90 caractères), résumé factuel en 2 phrases, nom du média source principal, URL de l'article lui-même (obligatoire : jamais une page d'archives, de rubrique, d'agenda ou d'accueil), date_publication YYYY-MM-DD (date affichée sur l'article, pas date du jour, pas date d'un événement annoncé).`;
 
   // Schéma JSON strict pour fiabiliser le parsing (remplace "réponds en JSON" en prose).
   const responseFormat = {
@@ -346,6 +361,10 @@ export async function fetchHotNews(opts: {
     return list.filter((a) => {
       if (!a.titre || !a.resume) return false;
       if (a.source_url && excludedSet.has(a.source_url.trim().toLowerCase())) return false;
+      if (pageSansArticle(a.source_url)) {
+        console.log(`[perplexity] dropped (page sans article): "${a.titre?.slice(0, 60)}" → ${a.source_url}`);
+        return false;
+      }
       // En mode scoop : tolère date manquante/illisible si on a une URL source.
       const dateOk = isFreshEnough(a.date_publication, maxAgeDays);
       if (!dateOk) {
