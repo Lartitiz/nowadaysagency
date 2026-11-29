@@ -169,6 +169,21 @@ export function actusDeSecours(
     }));
 }
 
+/**
+ * Premier tri : pas de page d'évènement ni de page d'accueil, pas de webinaire /
+ * replay / salon. Il dit ce qu'il retire et pourquoi (29/11/2026 : le journal
+ * affichait « 5 → 3 » sans aucune raison, deux actus partaient sans trace).
+ */
+export function ecarterHorsActu(actus: any[], motifs: RegExp[], sansArticle: (url: unknown) => boolean): { gardees: any[]; retirees: string[] } {
+  const gardees: any[] = [], retirees: string[] = [];
+  for (const a of actus) {
+    const motif = sansArticle(a?.source_url) ? `page ${String(a?.source_url || "").slice(0, 60)}` : motifs.find((rx) => rx.test(`${a?.titre || ""} ${a?.resume || ""} ${a?.pertinence || ""}`))?.source;
+    if (motif) retirees.push(`${String(a?.titre || "").slice(0, 60)} (${motif})`);
+    else gardees.push(a);
+  }
+  return { gardees, retirees };
+}
+
 /** Normalisation des champs : valeurs connues seulement (sinon le badge ne s'affiche pas côté écran). */
 export function normaliserActus(actus: any[], strip: (t: string) => string): any[] {
   return actus

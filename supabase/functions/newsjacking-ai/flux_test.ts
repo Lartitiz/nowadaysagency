@@ -5,7 +5,7 @@
 
 import { assertEquals, assertRejects } from "https://deno.land/std@0.224.0/assert/mod.ts";
 import { actusCompletes, lireFluxRecherche } from "./flux.ts";
-import { garderActusFraiches, actusDeSecours, cleEvenement, famillesDe, normaliserActus, unParEvenement } from "./sources.ts";
+import { ecarterHorsActu, garderActusFraiches, actusDeSecours, cleEvenement, famillesDe, normaliserActus, unParEvenement } from "./sources.ts";
 import { construireConsigne, axesAuHasard, axesDuMoment } from "./consigne.ts";
 import { melerCulture, pageDArchives, pageSansArticle } from "../_shared/perplexity.ts";
 
@@ -205,4 +205,15 @@ Deno.test("5 actus : une actu grand public sans pont strict reste, en piste de r
   assertEquals(piste.angle_mode, "reaction");
   assertEquals(direct.angle_mode, undefined);
   assertEquals(niche.angle_mode, undefined);
+});
+
+Deno.test("ecarterHorsActu : dit ce qu'il retire et pourquoi", () => {
+  const r = ecarterHorsActu([
+    { titre: "Un film sort", resume: "R", source_url: "https://lemonde.fr/culture/article/film" },
+    { titre: "Webinaire de rentrée", resume: "R", source_url: "https://site.fr/a" },
+    { titre: "Actu secteur", resume: "R", source_url: "https://e-marketing.fr/" },
+  ], [/\bwebinaires?\b/i], (u) => typeof u === "string" && new URL(u).pathname === "/");
+  assertEquals(r.gardees.length, 1);
+  assertEquals(r.retirees.length, 2);
+  if (!r.retirees[0].includes("webinaires?") || !r.retirees[1].includes("page https://e-marketing.fr/")) throw new Error(`raisons illisibles : ${r.retirees.join(" | ")}`);
 });
