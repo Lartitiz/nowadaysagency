@@ -34,7 +34,7 @@ export function StudioClipDialog({ studioTarget, setStudioTarget, spoken, worksp
     <Dialog open={!!studioTarget} onOpenChange={open => { if (!open) setStudioTarget(null); }}>
       <DialogContent className="max-w-3xl max-h-[90vh] overflow-y-auto">
         <DialogHeader><DialogTitle>Studio vidéo · passage {studioTarget ? studioTarget.index + 1 : ""}</DialogTitle>
-          <DialogDescription>Le Reel reste ouvert. Le clip créé sera aussi conservé dans le Studio.
+          <DialogDescription>Ta vidéo reste ouverte. Le clip créé sera aussi conservé dans le Studio.
             {studioTarget?.create && spoken[studioTarget.index]?.texte_parle &&
               <span className="block mt-2">Phrase à illustrer : « {spoken[studioTarget.index].texte_parle} »</span>}
           </DialogDescription></DialogHeader>

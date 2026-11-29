@@ -42,7 +42,7 @@ export function voiceGuards({ montageMode, voiceMode, chosen, voiceUrls }:
     : `Les phrases ${list} sont enregistrées mais n'ont aucun clip : elles ne seront PAS dans la vidéo, ta voix non plus. Fabriquer la vidéo quand même ?`;
   const missing = countSectionsWithoutVoice(chosen, voiceUrls);
   const refuse = missing === 0 ? null : missing === 1
-    ? "Enregistre la voix de cette phrase, ou choisis « Sans voix » pour monter un reel muet."
-    : `Enregistre les ${missing} phrases sans voix, ou choisis « Sans voix » pour monter un reel muet.`;
+    ? "Enregistre la voix de cette phrase, ou choisis « Sans voix » pour monter une vidéo muette."
+    : `Enregistre les ${missing} phrases sans voix, ou choisis « Sans voix » pour monter une vidéo muette.`;
   return { confirm, refuse };
 }

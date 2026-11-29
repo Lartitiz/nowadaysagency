@@ -58,6 +58,8 @@ export async function buildReelGenerateBody(params: GenerateParams, ctx: BodyCon
       ? Object.entries(answers).map(([k, v]) => ({ question: k, answer: v }))
       : [],
     selected_hook: selectedHook || null,
+    // Vidéo LinkedIn : le serveur écrit « vidéo », jamais « reel ».
+    ...(params.channel === "linkedin" ? { channel: "linkedin" } : {}),
     editorial_angle: editorialAngle || null,
     content_structure: structurePrompt || null,
     workspace_id: effectiveWorkspaceId || null,

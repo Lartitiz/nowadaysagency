@@ -82,7 +82,7 @@ export function MontageResult({ previewOpen = false, canReopenPreview = false, r
     )}
   </div>
   {needsReview && <div role="alert" className="rounded-md border border-warning p-3 text-xs space-y-2">
-    <p>Le texte du Reel a changé depuis ce montage. Vérifie les clips, voix et plans pour chaque passage avant de fabriquer ta vidéo.</p>
+    <p>Le texte de la vidéo a changé depuis ce montage. Vérifie les clips, voix et plans pour chaque passage avant de fabriquer ta vidéo.</p>
     <Button type="button" variant="outline" size="sm" onClick={() => { setAssociationTexts(sectionTexts); setNeedsReview(false); }}>J’ai vérifié les passages</Button>
   </div>}
   {montageMode === "filme" && clips.some(clip => clip?.source === "studio") && <p role="alert" className="text-xs text-destructive">

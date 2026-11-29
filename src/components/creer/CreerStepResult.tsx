@@ -151,7 +151,7 @@ const TIPS_GENERIC = [
 // Tips spécifiques à un format (évite ex. un tip "stories" pendant un LinkedIn).
 const TIPS_BY_FORMAT: Record<string, string[]> = {
   carousel: ["💡 Le premier slide doit donner une raison de lire la suite."],
-  reel: ["💡 Un bon reel = une accroche en 3s + une seule idée claire."],
+  reel: ["💡 Une bonne vidéo = une accroche en 3 s + une seule idée claire."],
   story: ["💡 Un sondage : une question simple à laquelle ta communauté peut répondre."],
 };
 

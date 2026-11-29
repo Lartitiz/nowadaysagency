@@ -19,6 +19,8 @@ type FetchContext = {
   userId: string | undefined;
   /** Ses photos : les accroches partent de ce qu'on y voit (13/11/2026). */
   photos?: any[];
+  /** Vidéo LinkedIn : le serveur écrit « vidéo », jamais « reel ». */
+  linkedIn?: boolean;
 };
 
 type GenerateContext = {
@@ -52,7 +54,7 @@ export function useReelHooks() {
   // Appel GRATUIT (step "hooks" hors BILLED_STEPS côté edge). Jamais bloquant :
   // en cas d'échec, l'écran propose « Continuer sans choisir » (= hook auto,
   // comportement historique).
-  const fetchReelHooks = async (ans: Record<string, string>, excludeHooks: string[] | undefined, { questions, ideaText, objective, workspaceId, userId, photos }: FetchContext) => {
+  const fetchReelHooks = async (ans: Record<string, string>, excludeHooks: string[] | undefined, { questions, ideaText, objective, workspaceId, userId, photos, linkedIn }: FetchContext) => {
     const isRefresh = !!excludeHooks?.length;
     if (isRefresh) setHooksRefreshing(true);
     else { setHooksLoading(true); setReelHooks([]); }
@@ -78,6 +80,7 @@ export function useReelHooks() {
           workspace_id: workspaceId && workspaceId !== userId ? workspaceId : null,
           ...(excludeHooks?.length ? { exclude_hooks: excludeHooks.slice(0, 12) } : {}),
           ...(reelPhotos?.length ? { photos: reelPhotos } : {}),
+          ...(linkedIn ? { channel: "linkedin" } : {}),
         },
       // 110 s : le serveur laisse 45 s à chaque essai et réessaie une fois. À 60 s,
       // l'écran abandonnait pendant le rattrapage (mesuré le 27/11/2026 : 10 à 64 s).

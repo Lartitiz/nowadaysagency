@@ -9,7 +9,7 @@ import type { MontageMode } from "./types";
 export function MontageModeFork({ setMontageMode }: { setMontageMode: (mode: MontageMode) => void }) {
   return (
     <div className="space-y-2">
-      <p className="text-2xs text-muted-foreground">Comment veux-tu ce reel ?</p>
+      <p className="text-2xs text-muted-foreground">Comment veux-tu cette vidéo ?</p>
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
         <button
           type="button"

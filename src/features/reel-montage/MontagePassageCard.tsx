@@ -191,7 +191,7 @@ export function MontagePassageCard({ s, i, total = 1, montageMode, clips, setCli
         {pendingCutaway?.index === i && <div className="space-y-2 rounded-md border bg-background p-2">
           <p className="text-xs">Prévisualisation pour ce passage : {s.texte_parle}</p>
           {pendingCutaway.job.video_url && <video src={pendingCutaway.job.video_url} controls muted playsInline preload="metadata" className="w-full max-w-xs rounded bg-black" />}
-          <p className="text-2xs text-muted-foreground">Le clip sera muet dans le Reel ; la voix et les sous-titres restent sur le passage.</p>
+          <p className="text-2xs text-muted-foreground">Le clip sera muet dans la vidéo ; la voix et les sous-titres restent sur le passage.</p>
           <div className="flex gap-2">
             <Button type="button" size="sm" disabled={montageMode === "filme" && !clips[i]} onClick={() => {
               const job = pendingCutaway.job;

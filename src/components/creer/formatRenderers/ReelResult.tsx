@@ -611,7 +611,7 @@ function CaptionStep({
 
       {coverText && (
         <div className="rounded-lg border border-border bg-card p-3">
-          <p className="text-xs font-semibold text-muted-foreground mb-1">🖼️ Texte de la cover</p>
+          <p className="text-xs font-semibold text-muted-foreground mb-1">{linkedIn ? "🖼️ Texte de l'image de couverture" : "🖼️ Texte de la cover"}</p>
           <p className="text-sm text-foreground">
             <CoverWithKeyword text={coverText} keyword={coverKeyword} />
           </p>

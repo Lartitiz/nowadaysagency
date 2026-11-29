@@ -145,7 +145,7 @@ export function useReelRender({ initialMp4Url = null, renderKey, onPhaseChange, 
       setErrorMsg("");
       if (phase === "error") setPhase("idle");
     } catch (e) {
-      toast.error(readableError(e, "Ton reel n’a pas pu se préparer pour la lecture."));
+      toast.error(readableError(e, "Ta vidéo n’a pas pu se préparer pour la lecture."));
     } finally {
       renderBusy.current = false;
       if (activeRender.current.mounted) setPreparingPreview(false);
@@ -209,7 +209,7 @@ export function useReelRender({ initialMp4Url = null, renderKey, onPhaseChange, 
         if (opts.download) void downloadFile(url);
       }
       setPhase("done");
-      toast.success("Ton reel est monté !");
+      toast.success("Ta vidéo est montée !");
     } catch (e) {
       if (!isCurrent()) return;
       setErrorMsg(readableError(e, "Le montage a échoué."));

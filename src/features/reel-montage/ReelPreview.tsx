@@ -99,14 +99,14 @@ export const HyperframesPlayer = forwardRef<ReelPlayerHandle, HyperframesPlayerP
     }
   }, [html]);
   useEffect(() => () => { player.current?.remove(); player.current = null; }, []);
-  if (failed) return <p className="text-xs text-destructive p-3">Le reel ne se lit pas sur ce navigateur. Tu peux quand même télécharger ta vidéo.</p>;
+  if (failed) return <p className="text-xs text-destructive p-3">La vidéo ne se lit pas sur ce navigateur. Tu peux quand même la télécharger.</p>;
   return (
     <div className="relative h-full w-full overflow-hidden bg-black">
       <div ref={host} data-testid="reel-preview-player" className="h-full w-full" />
       {!loaded && (
         <div role="status" className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center gap-2 bg-black/80 px-4 text-center text-xs text-white">
           <Loader2 className="h-5 w-5 animate-spin" aria-hidden />
-          Je charge tes clips pour lire tout le reel…
+          Je charge tes clips pour lire toute la vidéo…
         </div>
       )}
     </div>
