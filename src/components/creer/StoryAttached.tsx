@@ -2,11 +2,12 @@
 // Loom du 28/11/2026 : la case ne montrait que le titre et l'angle (2 lignes) ;
 // Laetitia croyait le reste perdu (« tout ce que j'ai pu dire doit se retrouver
 // là »). Ses réponses partaient bien à l'écriture (withStoryAnswers) : on le montre.
-import type { TakenStory } from "@/features/creer/story/story-answers";
+import { STORY_GOAL_LABEL, storyGoalOf, type TakenStory } from "@/features/creer/story/story-answers";
 
 export default function StoryAttached({ story, onDrop }: { story: TakenStory; onDrop?: () => void }) {
   const answers = story.answers.filter((a) => a.answer.trim());
   if (answers.length === 0) return null;
+  const goal = storyGoalOf(answers);
   return (
     <div className="rounded-xl bg-rose-pale/50 p-3 text-sm" data-testid="story-attached">
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -19,6 +20,7 @@ export default function StoryAttached({ story, onDrop }: { story: TakenStory; on
           </button>
         )}
       </div>
+      {goal && <p className="mt-0.5 text-xs text-primary" data-testid="story-attached-goal">{STORY_GOAL_LABEL[goal]}</p>}
       <details className="mt-1">
         <summary className="w-fit cursor-pointer text-xs text-primary underline underline-offset-4">Voir tout ce que tu as raconté</summary>
         <ul className="mt-2 space-y-2">
