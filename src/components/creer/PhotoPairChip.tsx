@@ -32,8 +32,12 @@ function setPairRole<T extends ContextStepPhoto>(photos: T[], index: number, rol
   return photos.map((p, i) => (i === index ? { ...p, context: withPairMark(role, splitPairMark(p.context).text) } : p));
 }
 
-/** Pastille d'une photo DÉJÀ marquée avant ou après (touche : rôle suivant). Rien sinon. */
-export function PhotoPairChip<T extends ContextStepPhoto>({ photos, index, onChange }: { photos: T[]; index: number; onChange: (next: T[]) => void }) {
+/**
+ * Pastille d'une photo DÉJÀ marquée avant ou après (touche : rôle suivant). Rien sinon.
+ * `overlay` (29/11/2026) : posée SUR la vignette, en bas à gauche. Sous la vignette,
+ * elle ajoutait une ligne à la seule photo marquée, qui ne s'alignait plus avec les autres.
+ */
+export function PhotoPairChip<T extends ContextStepPhoto>({ photos, index, onChange, overlay }: { photos: T[]; index: number; onChange: (next: T[]) => void; overlay?: boolean }) {
   if (!enoughForPair(photos)) return null;
   const chip = pairChips(photos)[index];
   if (!chip.role) return null;
@@ -42,8 +46,12 @@ export function PhotoPairChip<T extends ContextStepPhoto>({ photos, index, onCha
       type="button"
       data-testid="photo-pair-chip"
       aria-label={`Photo ${index + 1} : ${chip.label}. Toucher pour changer.`}
-      onClick={() => onChange(cyclePairRole(photos, index))}
-      className={cn("min-h-8 self-center rounded-full border px-3 text-xs transition-colors", "border-primary bg-primary text-primary-foreground")}
+      onClick={(e) => { e.stopPropagation(); onChange(cyclePairRole(photos, index)); }}
+      onPointerDown={(e) => e.stopPropagation()}
+      className={cn(
+        "rounded-full border border-primary bg-primary text-primary-foreground transition-colors",
+        overlay ? "absolute bottom-1 left-1 z-10 h-6 px-2 text-2xs font-medium shadow-sm" : "min-h-8 self-center px-3 text-xs",
+      )}
     >
       {chip.label}
     </button>
