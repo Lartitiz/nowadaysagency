@@ -60,10 +60,15 @@ export const STORY_GOAL_LABEL: Record<StoryGoal, string> = {
   envoyer: "Post à envoyer : une injustice prouvée, un ennemi commun",
 };
 
-/** Consigne d'écriture du chemin : surtout la FIN du post, qui déclenche le geste. */
+/**
+ * Consigne d'écriture du chemin : surtout la FIN du post, qui déclenche le geste.
+ * 29/11/2026 (essai réel) : le post « à enregistrer » finissait sur le geste PUIS une
+ * question ouverte, qui reprenait la dernière place ; les règles générales d'écriture
+ * permettent une question finale, la consigne du chemin l'interdit ici.
+ */
 export const STORY_GOAL_BRIEF: Record<StoryGoal, string> = {
-  enregistrer: "Post fait pour être ENREGISTRÉ. Il défend un conseil à contre-pied de ce que tout le monde dit dans son métier, prouvé par son histoire. Termine par le geste concret à essayer (sa réponse « demain matin »), assez clair pour qu'on garde le post pour l'appliquer.",
-  envoyer: "Post fait pour être ENVOYÉ à quelqu'un. Il nomme une injustice que ses clientes subissent sans le savoir, prouvée par son histoire et sa preuve (jamais un coup de gueule sans preuve). Termine en pensant à la personne à qui on l'enverrait (sa réponse « à qui »), sans écrire « partage ce post ».",
+  enregistrer: "Post fait pour être ENREGISTRÉ. Il défend un conseil à contre-pied de ce que tout le monde dit dans son métier, prouvé par son histoire. Termine par le geste concret à essayer (sa réponse « demain matin »), assez clair pour qu'on garde le post pour l'appliquer. Ce geste est la DERNIÈRE chose écrite dans le texte : rien après, ni question, ni « et vous ? », ni phrase d'ouverture.",
+  envoyer: "Post fait pour être ENVOYÉ à quelqu'un. Il nomme une injustice que ses clientes subissent sans le savoir, prouvée par son histoire et sa preuve (jamais un coup de gueule sans preuve). Termine en pensant à la personne à qui on l'enverrait (sa réponse « à qui »), sans écrire « partage ce post ». Cette pensée est la DERNIÈRE chose écrite dans le texte : pas de question après.",
 };
 
 /** Le chemin d'une histoire, lu dans ses réponses (les anciennes histoires n'en ont pas). */
