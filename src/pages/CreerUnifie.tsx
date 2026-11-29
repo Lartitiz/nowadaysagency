@@ -644,7 +644,7 @@ function CreerWorkspace() {
   const handleCoachingSelect = useCallback((data: { subject: string; format: string; objective: string; canal?: string; carouselSubMode?: "text" | "photo" | "mix" | "pure_photo" | "user_slides"; editorialAngle?: string }) => {
     setAnswers({});
     if (data.canal && (FORCED_CANALS as readonly string[]).includes(data.canal)) setForcedChannel(data.canal as ForcedChannel);
-    setIsLinkedInCarousel(data.canal === "linkedin" && data.format === "carousel");
+    setIsLinkedInCarousel(isLinkedInSharedFormat(data.canal, data.format)); // carrousel ou vidéo LinkedIn
     // L'angle choisi dans le coach d'idées VOYAGE jusqu'à la génération :
     // c'est lui qu'on a jugé « waouh », le perdre ici ruinait tout l'amont.
     setEditorialAngle(data.editorialAngle ?? null);
@@ -687,7 +687,7 @@ function CreerWorkspace() {
       format: safeFormat,
       subject: data.subject,
       editorialAngle: data.editorialAngle ?? undefined,
-      objective: data.objective || undefined,
+      objective: data.objective || undefined, channel: isLinkedInSharedFormat(data.canal, safeFormat) ? "linkedin" : undefined,
     });
   }, [generateQuestions]);
 
