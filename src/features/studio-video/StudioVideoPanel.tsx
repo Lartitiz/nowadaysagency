@@ -217,7 +217,7 @@ function VideoComposer({ workspaceId, writable, initialSource, initialPrompt = "
     <section className="space-y-5" aria-label="Clips du Studio">
       {!studioLayout && <div>
         <h2 className="text-lg font-semibold flex items-center gap-2"><Film className="h-5 w-5" /> Clips du Studio</h2>
-        <p className="text-sm text-muted-foreground">Crée un clip depuis une idée ou des images. Il reste ici, même sans Reel.</p>
+        <p className="text-sm text-muted-foreground">Crée un clip depuis une idée ou des images. Il reste ici, même si tu ne l’utilises dans aucune vidéo.</p>
       </div>}
       {jobs.data?.enabled === false && <p role="status" className="rounded-md border p-3 text-sm">{jobs.data?.access_reason === "plan_required"
         ? <><span className="block">La vidéo est comprise dans Premium : 3 vidéos par mois (6 avec Ta Binôme de Com’). Tes clips déjà créés restent ici.</span>
@@ -323,7 +323,7 @@ function VideoComposer({ workspaceId, writable, initialSource, initialPrompt = "
           {mode !== "image" && <label className="text-sm">Format
             <select className="block h-10 rounded-md border bg-background px-3" value={aspectRatio}
               onChange={e => setAspectRatio(e.target.value as "9:16" | "16:9" | "1:1")} aria-label="Format vidéo">
-              <option value="9:16">Vertical · Reel</option><option value="16:9">Horizontal</option><option value="1:1">Carré</option>
+              <option value="9:16">Vertical</option><option value="16:9">Horizontal</option><option value="1:1">Carré</option>
             </select>
           </label>}
         </div>
