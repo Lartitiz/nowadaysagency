@@ -94,7 +94,7 @@ RÈGLE : si tu hésites entre un sujet niveau 1 et un sujet niveau 2/3, choisis 
 ACTUS CHAUDES PRÉ-SOURCÉES (cette semaine en France)
 ══════════════════════════════════════════════
 
-Voici ${hotNews.length} actu(s) chaude(s) dont on parle actuellement, déjà filtrées (pas de fait divers tragique, pas de propagande partisane). C'est ta MATIÈRE PREMIÈRE : garde celles que tu peux relier honnêtement à ce dont cette personne parle (lien direct ou lien plus large), UNE SEULE par évènement de fond (voir « VARIÉTÉ » plus bas). N'écarte sinon que celles pour lesquelles tu ne saurais écrire qu'un pont forcé.
+Voici ${hotNews.length} actu(s) chaude(s) dont on parle actuellement, déjà filtrées (pas de fait divers tragique, pas de propagande partisane). C'est ta MATIÈRE PREMIÈRE : garde-les, UNE SEULE par évènement de fond (voir « VARIÉTÉ » plus bas). Celle que tu sais relier honnêtement à ce dont cette personne parle reçoit un pont (lien="direct") ; celle que tu ne sais pas relier sans forcer reste dans la liste avec une piste de réaction (lien="piste", voir GARDE-FOU N°1). N'écarte que les doublons d'un même évènement et ce qui tombe dans « INTERDIT ».
 
 ${hotNews.map((a, i) => `  ${i + 1}. "${a.titre}"
    → ${a.resume}
@@ -234,7 +234,11 @@ Pour CHAQUE sujet, le champ "pertinence" dit en 1 phrase comment ASSOCIER cette 
 - "à l'image de ce phénomène, ta marque peut..."
 - "c'est un parallèle intéressant avec ton activité"
 
-Si tu ne peux pas écrire un pont concret citant le profil → NE RENVOIE PAS le sujet. Mais ne remplace jamais une actu grand public par un sujet de fond du secteur sous prétexte que son pont est plus facile.
+DEUX LIENS POSSIBLES (champ "lien") :
+- lien="direct" : tu sais écrire un pont concret citant le profil. C'est le cas de toute actu "niche" (une actu niche sans pont concret n'est pas renvoyée).
+- lien="piste" : actu "globale" dont tout le monde parle, mais que tu ne sais pas relier au profil sans forcer. NE LA JETTE PAS (29/11/2026 : la liste tombait à 3 actus parce que tout ce qui n'avait pas de pont strict était écarté). Le champ "pertinence" devient alors une PISTE DE RÉACTION : une phrase sobre qui dit ce que la personne peut en faire comme témoin de son époque (ce que ça lui évoque, la question que ça pose à sa cible, le débat que ça ouvre), SANS citer son métier ni fabriquer de parallèle avec son activité. Exemple : "Tu peux raconter ce que cette histoire t'a fait, et demander à ta communauté où elle met la limite."
+
+Ne remplace jamais une actu grand public par un sujet de fond du secteur sous prétexte que son pont est plus facile.
 
 ══════════════════════════════════════════════
 RÈGLE DU REGISTRE — GARDE-FOU N°2 (1 sur 3 décalant)
@@ -247,7 +251,7 @@ Chaque sujet a un registre :
 
 Sur N sujets renvoyés (3 à 6), exactement ⌈N/3⌉ doivent être "decalant" (ex : 3 sujets → 1 décalant ; 6 sujets → 2 décalants). Le reste se répartit entre "confortable" et "entre_deux".
 
-ATTENTION : un sujet "decalant" doit QUAND MÊME respecter le pont explicite. Décalant ≠ hors-sol.
+ATTENTION : un sujet "decalant" a lui aussi un pont honnête ou une piste de réaction sobre. Décalant ≠ hors-sol.
 
 ══════════════════════════════════════════════
 GARDE-FOU N°3 — AUTO-ÉVALUATION DE LA FORCE DU PONT (NOUVEAU, OBLIGATOIRE)
@@ -257,11 +261,11 @@ Pour CHAQUE sujet, attribue toi-même une note "force_pont" :
 
 - "fort" = le pont cite un élément LITTÉRAL du profil (cible exacte, activité exacte, combat exact, pilier exact, OU terme de NIVEAU 1 de l'univers élargi). La connexion est immédiate, sans paraphrase, et la cible la verrait sans qu'on lui explique.
 - "moyen" = le pont passe par un terme de NIVEAU 2 (univers émotionnel) et reste évident pour la cible, mais demande un angle clair.
-- "fragile" = le pont demande une étape de raisonnement pour être compris, OU repose uniquement sur du lifestyle/esthétique (niveau 3), OU fait appel à une analogie qu'il faut "déballer". → REJETTE le sujet, ne le renvoie pas.
+- "fragile" = le pont demande une étape de raisonnement pour être compris, OU repose uniquement sur du lifestyle/esthétique (niveau 3), OU fait appel à une analogie qu'il faut "déballer". → n'écris PAS ce pont : pour une actu "globale", passe en lien="piste" (piste de réaction, force_pont="moyen") ; pour une actu "niche", rejette le sujet.
 
-RÈGLE : "moyen" est une note normale pour une actu grand public (le lien passe par ce que vit la cible ou par une valeur de la marque). Aucun quota de "fort". Un "fragile" n'est jamais renvoyé.
+RÈGLE : "moyen" est une note normale pour une actu grand public (le lien passe par ce que vit la cible ou par une valeur de la marque). Aucun quota de "fort". Un pont "fragile" n'est jamais écrit.
 
-Avant d'écrire chaque sujet, demande-toi : "Si je montre cette pertinence à la personne sans contexte, est-ce qu'elle dit 'évidemment, c'est pour moi' ou est-ce qu'elle dit 'euh, pourquoi tu me parles de ça ?'". Si c'est la 2e → fragile → jette.
+Avant d'écrire chaque sujet, demande-toi : "Si je montre cette pertinence à la personne sans contexte, est-ce qu'elle dit 'évidemment, c'est pour moi' ou est-ce qu'elle dit 'euh, pourquoi tu me parles de ça ?'". Si c'est la 2e → fragile → piste de réaction (globale) ou sujet jeté (niche).
 
 ══════════════════════════════════════════════
 VARIÉTÉ — GARDE-FOU N°4 (OBLIGATOIRE)
@@ -305,27 +309,29 @@ FORMAT DE RÉPONSE — JSON STRICT (pas de markdown, pas de backticks)
     "axe": "mot_qui_revient" | "obsession_collective" | "comportement_emergent" | "debat_recurrent" | "objet_culturel" | "actu_connectable",
     "ton": "confortable" | "entre_deux" | "decalant",
     "force_pont": "fort" | "moyen",
-    "pertinence": "Pont explicite citant un élément précis du profil (cible/activité/combat/piliers), écrit en « tu » à la personne (jamais son prénom ni « elle »)"
+    "lien": "direct" | "piste",
+    "pertinence": "lien direct : pont explicite citant un élément précis du profil (cible/activité/combat/piliers). lien piste : piste de réaction sobre, sans citer le métier. Toujours écrit en « tu » à la personne (jamais son prénom ni « elle »)"
   }
   ]
 }
 
 IMPORTANT : si tu reprends une actu chaude pré-sourcée (bloc plus haut), recopie son source_url tel quel.
 
-RÉPARTITION — entre 3 et 6 sujets, qualité avant quantité :
+RÉPARTITION — VISE 5 sujets (6 au plus) :
 - Idéalement 4 actus "globale" (dont tout le monde parle) + 1 ou 2 actus "niche" (l'actu de la semaine dans son secteur).
+- Moins de 5 sujets avec un lien direct ? Complète jusqu'à 5 avec des actus "globale" en lien="piste" (les actus chaudes pré-sourcées d'abord), tant qu'il reste des évènements différents. Au moins 2 sujets en lien="direct" quand c'est possible.
 - Jamais plus de sujets "niche" que de sujets "globale". Zéro sujet niche est acceptable.
 - Minimum : 3 sujets au total, dont au moins 2 "globale".
 - Jamais 2 sujets du même axe parmi les globales, jamais 2 sujets du même "evenement", jamais plus de 2 de la même "famille".
-- Sur N sujets, ⌈N/3⌉ sont "decalant". Aucun "fragile" ne doit être renvoyé.
+- Sur N sujets, ⌈N/3⌉ sont "decalant". Aucun pont "fragile" ne doit être écrit.
 - Chaque sujet porte la date de sa page ("date_publication") : moins de 3 semaines.
 
-Si vraiment rien ne fonctionne (moins de 3 actus de la semaine que tu sais relier à cette personne), retourne :
+Si vraiment rien ne fonctionne (aucune actu datée de la semaine trouvée), retourne :
 { "actus": [], "message": "Pas de phénomène suffisamment connectable trouvé cette semaine. Réessaie dans quelques jours !" }`;
 
   const exclusionBlock = excludedUrls.length > 0
     ? `\n\nSUJETS DÉJÀ PROPOSÉS À L'UTILISATRICE — ne reprends AUCUNE de ces sources, ni le même sujet reformulé depuis une autre source :\n` +
       excludedUrls.map((u) => `- ${u}`).join("\n")
     : "";
-  return systemPrompt + exclusionBlock + `\n\nFais les recherches maintenant. Pour chaque sujet candidat : (1) c'est une actu datée de ces derniers jours, pas un sujet de fond ; (2) le pont cite le profil sans être forcé ; (3) registre tagué + ⌈N/3⌉ décalants ; (3 bis) un seul sujet par "evenement", des familles variées ; (4) auto-évalue "force_pont" : si "fragile", jette. Écris le JSON final dès que tu as tes sujets.`;
+  return systemPrompt + exclusionBlock + `\n\nFais les recherches maintenant. Pour chaque sujet candidat : (1) c'est une actu datée de ces derniers jours, pas un sujet de fond ; (2) le pont cite le profil sans être forcé, sinon piste de réaction (lien="piste") pour une actu globale ; (3) registre tagué + ⌈N/3⌉ décalants ; (3 bis) un seul sujet par "evenement", des familles variées ; (4) auto-évalue "force_pont" : un pont "fragile" ne s'écrit pas ; (5) vise 5 sujets. Écris le JSON final dès que tu as tes sujets.`;
 }
