@@ -184,6 +184,32 @@ export function ecarterHorsActu(actus: any[], motifs: RegExp[], sansArticle: (ur
   return { gardees, retirees };
 }
 
+const motsForts = (t: unknown): Set<string> => new Set(cleEvenement(t).split(" ").filter((m) => m.length >= 5));
+
+/**
+ * Complète la liste jusqu'à `cible` avec les actus chaudes pré-sourcées que le
+ * modèle n'a pas reprises (29/11/2026 : il remplissait ses 5 places avec des
+ * actus de secteur dont le lien était une page d'accueil ou d'évènement, le
+ * tri les retirait et la liste sortait à 2 ou 3). Jamais le même lien, jamais
+ * un titre qui partage 2 mots forts avec une actu déjà là (même sujet).
+ */
+export function completerAvecChaudes(gardees: any[], secours: any[], cible: number, sansArticle: (url: unknown) => boolean): any[] {
+  const liste = [...gardees];
+  const urls = new Set(liste.map((a) => String(a?.source_url || "").trim().toLowerCase()).filter(Boolean));
+  const sujets = liste.map((a) => motsForts(`${a?.titre || ""} ${a?.evenement || ""}`));
+  for (const s of secours) {
+    if (liste.length >= cible) break;
+    const url = String(s?.source_url || "").trim().toLowerCase();
+    if ((url && urls.has(url)) || sansArticle(s?.source_url)) continue;
+    const mots = motsForts(s?.titre);
+    if (sujets.some((deja) => [...mots].filter((m) => deja.has(m)).length >= 2)) continue;
+    liste.push({ ...s, evenement: String(s?.titre || "").slice(0, 80) });
+    if (url) urls.add(url);
+    sujets.push(mots);
+  }
+  return liste;
+}
+
 /** Normalisation des champs : valeurs connues seulement (sinon le badge ne s'affiche pas côté écran). */
 export function normaliserActus(actus: any[], strip: (t: string) => string): any[] {
   return actus

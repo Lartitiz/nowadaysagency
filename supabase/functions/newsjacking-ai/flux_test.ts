@@ -5,7 +5,7 @@
 
 import { assertEquals, assertRejects } from "https://deno.land/std@0.224.0/assert/mod.ts";
 import { actusCompletes, lireFluxRecherche } from "./flux.ts";
-import { ecarterHorsActu, garderActusFraiches, actusDeSecours, cleEvenement, famillesDe, normaliserActus, unParEvenement } from "./sources.ts";
+import { completerAvecChaudes, ecarterHorsActu, garderActusFraiches, actusDeSecours, cleEvenement, famillesDe, normaliserActus, unParEvenement } from "./sources.ts";
 import { construireConsigne, axesAuHasard, axesDuMoment } from "./consigne.ts";
 import { melerCulture, pageDArchives, pageSansArticle } from "../_shared/perplexity.ts";
 
@@ -216,4 +216,39 @@ Deno.test("ecarterHorsActu : dit ce qu'il retire et pourquoi", () => {
   assertEquals(r.gardees.length, 1);
   assertEquals(r.retirees.length, 2);
   if (!r.retirees[0].includes("webinaires?") || !r.retirees[1].includes("page https://e-marketing.fr/")) throw new Error(`raisons illisibles : ${r.retirees.join(" | ")}`);
+});
+
+Deno.test("completerAvecChaudes : jusqu'à 5, jamais le même lien, le même sujet ni une page d'accueil", () => {
+  const gardees = [
+    { titre: "L'inflation ralentit à 2,9 % en novembre", evenement: "inflation novembre insee", source_url: "https://ouest-france.fr/a" },
+    { titre: "83 % des actifs aiment leur travail", evenement: "étude rapport au travail", source_url: "https://presseagence.fr/b" },
+  ];
+  const secours = [
+    { titre: "Inflation : le ralentissement de novembre confirmé", source_url: "https://lemonde.fr/c" },
+    { titre: "83 % des actifs", source_url: "https://presseagence.fr/b" },
+    { titre: "La France entre en récession", source_url: "https://www.cbnews.fr/" },
+    { titre: "Le Goncourt des lycéens décerné", source_url: "https://franceinfo.fr/d" },
+    { titre: "Nouvelle mobilisation contre la vie chère", source_url: "https://france24.com/e" },
+    { titre: "Un album surprise affole les écoutes", source_url: "https://telerama.fr/f" },
+    { titre: "Une sixième actu", source_url: "https://lefigaro.fr/g" },
+  ];
+  const accueil = (u: unknown) => typeof u === "string" && new URL(u).pathname === "/";
+  const liste = completerAvecChaudes(gardees, secours, 5, accueil);
+  assertEquals(liste.map((a) => a.source_url), ["https://ouest-france.fr/a", "https://presseagence.fr/b", "https://franceinfo.fr/d", "https://france24.com/e", "https://telerama.fr/f"]);
+  assertEquals(liste[2].evenement, "Le Goncourt des lycéens décerné");
+  // Liste déjà pleine : rien n'est ajouté. Liste vide : le filet d'avant reste vrai.
+  assertEquals(completerAvecChaudes(liste, secours, 5, accueil).length, 5);
+  assertEquals(completerAvecChaudes([], secours.slice(3, 5), 5, accueil).length, 2);
+});
+
+Deno.test("consigne : un sujet de secteur sans adresse d'article ne compte pas", () => {
+  const consigne = construireConsigne({
+    brandingContext: "PROFIL", universe: { univers_emotionnel: [], moments_de_vie_cible: [], valeurs_combat: [], themes_lifestyle: [] },
+    nicheLabel: "communication", cibleRaw: "", combatCause: "", activityRaw: "", monthLabel: "novembre 2026", hotNews: [],
+    intentVibeLabels: [], intentCustom: "", macroMode: false, scoopMode: false,
+    pickedAxes: axesDuMoment("novembre 2026").slice(0, 3), nicheQueries: ["q1", "q2"], excludedUrls: [],
+  });
+  for (const attendu of ["URL EXACTE de l'ARTICLE", "un évènement professionnel n'est jamais une actu", "ne compte pas dans tes 5"]) {
+    if (!consigne.includes(attendu)) throw new Error(`absent de la consigne : ${attendu}`);
+  }
 });

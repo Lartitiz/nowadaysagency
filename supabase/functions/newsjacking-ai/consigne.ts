@@ -214,7 +214,8 @@ ${pickedAxes.map((a, i) => `  ${i + 1}. axe="${a.id}" → cherche : "${a.query}"
 
 ▶ RECHERCHES SECTEUR — l'actu de la semaine dans l'univers de "${nicheLabel}" (2 recherches) :
 ${nicheQueries.slice(0, 2).map((q, i) => `  ${i + 1}. "${q}"`).join("\n")}
-Un sujet "niche" doit lui aussi être une actu datée de moins de 3 semaines (annonce, chiffre publié, décision, sortie). Si ces recherches ne remontent que des articles de fond ou de vieux contenus, ne renvoie AUCUN sujet niche : ce n'est pas un problème.`}
+Un sujet "niche" doit lui aussi être une actu datée de moins de 3 semaines (annonce, chiffre publié, décision, sortie). Si ces recherches ne remontent que des articles de fond ou de vieux contenus, ne renvoie AUCUN sujet niche : ce n'est pas un problème.
+⚠️ Relevé le 29/11/2026 : les sujets niche renvoyés pointaient vers la page d'accueil d'un média du secteur ou vers la page d'un évènement professionnel (semaine, salon, remise de prix). Ils sont retirés d'office après ta réponse et la liste sort à 2 ou 3 actus. Un sujet niche n'existe que si tu as l'adresse de SON article ; un évènement professionnel n'est jamais une actu. Sinon, mets une actu "globale" à sa place.`}
 
 
 ══════════════════════════════════════════════
@@ -302,7 +303,7 @@ FORMAT DE RÉPONSE — JSON STRICT (pas de markdown, pas de backticks)
     "titre": "Titre court du phénomène (max 80 caractères)",
     "resume": "Résumé factuel en 2 phrases courtes du phénomène et pourquoi on en parle",
     "source": "Nom du média, de l'institution ou de l'étude (jamais un blog de marque, une boutique ni un concurrent)",
-    "source_url": "URL EXACTE d'une page trouvée par ta recherche web (OBLIGATOIRE : un sujet sans page trouvée est retiré)", "date_publication": "AAAA-MM-JJ, date de cette page",
+    "source_url": "URL EXACTE de l'ARTICLE trouvé par ta recherche web (OBLIGATOIRE : un sujet sans page trouvée est retiré ; la page d'accueil d'un site et une page d'évènement, d'agenda ou d'inscription sont retirées aussi)", "date_publication": "AAAA-MM-JJ, date de cette page",
     "type": "globale" | "niche",
     "famille": "societe" | "culture" | "quotidien" | "medias_people" | "sciences_planete" | "sport",
     "evenement": "le fait de fond en 2 à 4 mots (identique pour deux articles sur le même sujet)",
@@ -320,7 +321,7 @@ IMPORTANT : si tu reprends une actu chaude pré-sourcée (bloc plus haut), recop
 RÉPARTITION — VISE 5 sujets (6 au plus) :
 - Idéalement 4 actus "globale" (dont tout le monde parle) + 1 ou 2 actus "niche" (l'actu de la semaine dans son secteur).
 - Moins de 5 sujets avec un lien direct ? Complète jusqu'à 5 avec des actus "globale" en lien="piste" (les actus chaudes pré-sourcées d'abord), tant qu'il reste des évènements différents. Au moins 2 sujets en lien="direct" quand c'est possible.
-- Jamais plus de sujets "niche" que de sujets "globale". Zéro sujet niche est acceptable.
+- Jamais plus de sujets "niche" que de sujets "globale". Zéro sujet niche est acceptable. Un sujet niche sans adresse d'article ne compte pas dans tes 5.
 - Minimum : 3 sujets au total, dont au moins 2 "globale".
 - Jamais 2 sujets du même axe parmi les globales, jamais 2 sujets du même "evenement", jamais plus de 2 de la même "famille".
 - Sur N sujets, ⌈N/3⌉ sont "decalant". Aucun pont "fragile" ne doit être écrit.
