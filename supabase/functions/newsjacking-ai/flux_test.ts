@@ -5,7 +5,7 @@
 
 import { assertEquals, assertRejects } from "https://deno.land/std@0.224.0/assert/mod.ts";
 import { actusCompletes, lireFluxRecherche } from "./flux.ts";
-import { completerAvecChaudes, garantirSecteur, ecarterHorsActu, garderActusFraiches, actusDeSecours, cleEvenement, famillesDe, normaliserActus, unParEvenement } from "./sources.ts";
+import { completerAvecChaudes, cultureSansLien, garantirSecteur, ecarterHorsActu, garderActusFraiches, actusDeSecours, cleEvenement, famillesDe, normaliserActus, unParEvenement } from "./sources.ts";
 import { construireConsigne, axesAuHasard, axesDuMoment } from "./consigne.ts";
 import { pageDArchives, pageSansArticle } from "../_shared/perplexity.ts";
 
@@ -272,4 +272,12 @@ Deno.test("consigne : un sujet de secteur sans adresse d'article ne compte pas",
   for (const attendu of ["URL EXACTE de l'ARTICLE", "un évènement professionnel n'est jamais une actu", "ne compte pas dans tes 5"]) {
     if (!consigne.includes(attendu)) throw new Error(`absent de la consigne : ${attendu}`);
   }
+});
+
+Deno.test("cultureSansLien : un film en piste part, un film relié au métier reste", () => {
+  assertEquals(cultureSansLien({ titre: "Robert Pattinson devient le prochain James Bond", resume: "R", type: "globale", angle_mode: "reaction" }), true);
+  assertEquals(cultureSansLien({ titre: "Jupiter", famille: "culture", lien: "piste", type: "globale" }), true);
+  assertEquals(cultureSansLien({ titre: "Jupiter", famille: "culture", lien: "direct", type: "globale" }), false);
+  assertEquals(cultureSansLien({ titre: "La France entre en récession", famille: "quotidien", lien: "piste", type: "globale" }), false);
+  assertEquals(cultureSansLien({ titre: "Le marché du film publicitaire", type: "niche" }), false);
 });

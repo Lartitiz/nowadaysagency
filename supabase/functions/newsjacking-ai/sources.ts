@@ -272,3 +272,17 @@ export function garantirSecteur(actus: any[], secteur: { titre?: string; resume?
   }
   return liste;
 }
+
+const MOTS_CULTURE = /\b(film|films|série|séries|album|roman|livre|exposition|concert|tournée|bande-annonce|cinéma|box-office|festival|acteur|actrice|réalisat\w*|chanteuse|chanteur|rappeur|James Bond)\b/i;
+
+/**
+ * Sortie culturelle sans lien direct avec le métier (Loom du 30/11/2026 : « une
+ * des actus est un film sans lien avec mon métier » ; revu le même jour après la
+ * correction de la consigne : « Robert Pattinson devient le prochain James Bond »
+ * arrivait encore en piste de réaction par la recherche grand public). Retirée,
+ * qu'elle vienne du modèle (famille « culture ») ou des actus de secours (mots).
+ */
+export function cultureSansLien(a: any): boolean {
+  if (!a || a.lien === "direct" || a.type === "niche") return false;
+  return a.famille === "culture" || (!a.famille && MOTS_CULTURE.test(`${a.titre || ""} ${a.resume || ""}`));
+}

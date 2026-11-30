@@ -23,7 +23,7 @@ const UNIVERSE_TOOL: AnthropicTool = {
   },
 };
 import { fetchHotNews, fetchSectorNews, evergreenPatternsForMode, pageSansArticle, type PerplexityActu } from "../_shared/perplexity.ts";
-import { actusDeSecours, completerAvecChaudes, garantirSecteur, ecarterHorsActu, famillesDe, garderActusFraiches, garderActusSourcees, normaliserActus, pagesTrouvees, unParEvenement } from "./sources.ts";
+import { actusDeSecours, completerAvecChaudes, cultureSansLien, garantirSecteur, ecarterHorsActu, famillesDe, garderActusFraiches, garderActusSourcees, normaliserActus, pagesTrouvees, unParEvenement } from "./sources.ts";
 import { tutoyerPertinences } from "./pertinence-tu.ts";
 import { axesAuHasard, axesDuMoment, construireConsigne } from "./consigne.ts";
 import { actusCompletes, lireFluxRecherche, texteDesBlocs, type SuiviFlux } from "./flux.ts";
@@ -607,13 +607,13 @@ async function chercher(req: Request, body: Record<string, unknown>, corsHeaders
       parsed = { actus: [], message: typeof parsed?.message === "string" ? parsed.message : undefined };
     }
 
-    parsed.actus = trier(parsed.actus, allContent, true);
+    parsed.actus = trier(parsed.actus, allContent, true).filter((a: any) => !cultureSansLien(a));
 
     // Filet : liste vide (tous modes), ou moins de 5 actus sans demande précise
     // (29/11/2026) → les actus chaudes de Perplexity que le modèle n'a pas
     // reprises la complètent, avec une piste de réaction (completerAvecChaudes).
     if (parsed.actus.length < (intentCustom || secteurSeul ? 1 : 5) && hotNews.length > 0) {
-      const secours = completerAvecChaudes(parsed.actus, actusDeSecours(hotNews, (t) => evergreenList.some((rx) => rx.test(t)), excludedUrls, stripCitations), 5, (u) => pageSansArticle(u, true));
+      const secours = completerAvecChaudes(parsed.actus, actusDeSecours(hotNews, (t) => evergreenList.some((rx) => rx.test(t)), excludedUrls, stripCitations).filter((a) => !cultureSansLien(a)), 5, (u) => pageSansArticle(u, true));
       if (secours.length > parsed.actus.length) {
         console.log(`[newsjacking] filet : ${parsed.actus.length} → ${secours.length} avec les actus pré-sourcées`);
         parsed.actus = secours;
