@@ -64,6 +64,7 @@ test("changer le décor par le Studio, temps réel coupé : Mes photos à jour s
   viewport,
 }) => {
   const lundi = new Date().getDay() === 1;
+  test.skip(!!process.env.VISITE_SANS_CREDIT, "VISITE_SANS_CREDIT : sonde payante écartée");
   test.skip(!lundi && !process.env.FORCE_RT_COUPE && !process.env.VISITE_PAYANTE, "lundi seulement (coût : 1 crédit par semaine)");
   test.skip((viewport?.width ?? 0) < 1024, "ordinateur seulement (coût Photoroom réel)");
   test.setTimeout(300_000);
