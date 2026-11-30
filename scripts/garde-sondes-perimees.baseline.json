@@ -1,0 +1,18 @@
+{
+  "commentaire": "Manques connus (texte venu de l'IA, de la base, ou d'un état que seule la visite voit). Généré par --write-baseline.",
+  "manques": [
+    "e2e-visite/calendrier-periode-vide.spec.ts | getByText | /mars 2019/i",
+    "e2e-visite/carousel-images-proposees-live.spec.ts | getByText | /Analyse de la charte graphique/i",
+    "e2e-visite/carousel-mix-live.spec.ts | getByText | /Données invalides/i",
+    "e2e-visite/carousel-mix-live.spec.ts | getByText | /ne semble(?:nt)? pas correspondre à ton idée/i",
+    "e2e-visite/carousel-mix-live.spec.ts | getByText | /renvoyé un carrousel vide/i",
+    "e2e-visite/carousel-photo-fond-live.spec.ts | getByText | /Données invalides/i",
+    "e2e-visite/carousel-photo-fond-live.spec.ts | getByText | /ne semble(?:nt)? pas correspondre à ton idée/i",
+    "e2e-visite/carousel-photo-fond-live.spec.ts | getByText | /renvoyé un carrousel vide/i",
+    "e2e-visite/carousel-photo-live.spec.ts | getByText | /Données invalides/i",
+    "e2e-visite/carousel-photo-live.spec.ts | getByText | /ne semble(?:nt)? pas correspondre à ton idée/i",
+    "e2e-visite/carousel-photo-live.spec.ts | getByText | /renvoyé un carrousel vide/i",
+    "e2e-visite/mes-photos-carrousel-sonde.spec.ts | testid-css | \"branding-banner-close\"",
+    "e2e-visite/photos-fond-recharge-sonde.spec.ts | testid-css | \"branding-banner-close\""
+  ]
+}
