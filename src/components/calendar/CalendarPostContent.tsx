@@ -31,7 +31,6 @@ interface Props {
   notes: string;
   mediaUrls: string[];
   onSaveAndClose: () => void;
-  onShowContentViewer?: () => void;
   /** Contenu structuré à jour (story_sequence_detail, relu après une retouche). */
   storyDetail?: any;
   /** Ouvre l'éditeur de stories, sur la story donnée si un numéro est passé. */
@@ -42,7 +41,7 @@ export function CalendarPostContent({
   editingPost, theme, contentDraft, setContentDraft, accroche, setAccroche,
   status, setStatus, isGenerating, onSmartGenerate, onCopy, onOpenAtelier,
   onNavigateToDeepen, postCanal, format,
-  angle, objectif, notes, mediaUrls, onSaveAndClose, onShowContentViewer,
+  angle, objectif, notes, mediaUrls, onSaveAndClose,
   storyDetail, onOpenStoriesEditor,
 }: Props) {
   const navigate = useNavigate();
@@ -95,18 +94,6 @@ export function CalendarPostContent({
 
     return (
       <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-border/50">
-        <Button
-          variant="ghost"
-          size="sm"
-          onClick={() => onShowContentViewer?.()}
-          className="rounded-pill text-xs gap-1.5 text-foreground hover:bg-muted"
-        >
-          👁️ {ssd?.type === "reel"
-            ? "Voir le script"
-            : ssd?.type === "stories"
-            ? "Voir la séquence"
-            : "Voir les slides"}
-        </Button>
         {hasVisuals && (
           <Button
             type="button"

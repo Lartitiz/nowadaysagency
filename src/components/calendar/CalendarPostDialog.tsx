@@ -22,7 +22,7 @@ import { CalendarPostMetadata } from "./CalendarPostMetadata";
 import { CalendarPostPreview } from "./CalendarPostPreview";
 import { isoToLocalInput, draftFromPost, previewCaptionOf } from "@/features/calendar/post-dialog-helpers";
 import { PostContextHeader } from "./post-dialog/PostContextHeader";
-import { PostContentViewerSheet } from "./post-dialog/PostContentViewerSheet";
+import { PostContentInline } from "./post-dialog/PostContentInline";
 import { PostEditionBlock } from "./post-dialog/PostEditionBlock";
 import { PostActionsFooter } from "./post-dialog/PostActionsFooter";
 import { isCalendarStories } from "@/lib/calendar-stories-resume";
@@ -98,9 +98,7 @@ function CalendarPostDialogSession({ open, onOpenChange, editingPost, selectedDa
   const [showAdvanced, setShowAdvanced] = useState(false);
   const [showDetails, setShowDetails] = useState(false);
   const [showSecondary, setShowSecondary] = useState(false);
-  const [showContentViewer, setContentViewerOpen] = useState(false);
   const [savedPreviewContent, setSavedPreviewContent] = useState(editingPost?.story_sequence_detail);
-  const setShowContentViewer = setContentViewerOpen;
   const previewMounted = useRef(true);
   useEffect(() => { previewMounted.current = true; return () => { previewMounted.current = false; }; }, []);
   useEffect(() => { setSavedPreviewContent(editingPost?.story_sequence_detail); }, [editingPost?.story_sequence_detail]);
@@ -263,7 +261,10 @@ function CalendarPostDialogSession({ open, onOpenChange, editingPost, selectedDa
       postCanal={postCanal} format={format} angle={angle}
       objectif={objectif} notes={notes} setNotes={setNotes} mediaUrls={mediaUrls}
       setMediaUrls={setMediaUrls} handleSave={handleSave} onOpenChange={onOpenChange} isMobile={isMobile}
-      setShowContentViewer={setShowContentViewer} uploading={uploading}
+      structuredView={<PostContentInline editingPost={editingPost} column={column} value={value}
+        savedPreviewContent={savedPreviewContent} setSavedPreviewContent={setSavedPreviewContent}
+        previewMounted={previewMounted} handleOpenAtelier={handleOpenAtelier} />}
+      uploading={uploading}
       handleMediaUpload={handleMediaUpload} showSecondary={showSecondary}
       setShowSecondary={setShowSecondary} linkedBrief={linkedBrief} guide={guide} ownerName={ownerName}
       storyDetail={ssd}
@@ -299,7 +300,6 @@ function CalendarPostDialogSession({ open, onOpenChange, editingPost, selectedDa
       photoUrls={ssd?.photo_urls || null}
       storiesData={ssd?.type === "stories" ? ssd.stories || null : null}
       compact={compact}
-      onFullscreen={ssd && ssd.type !== "photo_composition" ? () => setShowContentViewer(true) : undefined}
       syncStatus={contentDraft && !storiesMode ? syncStatus : undefined}
     />
   );
@@ -357,7 +357,8 @@ function CalendarPostDialogSession({ open, onOpenChange, editingPost, selectedDa
         "overflow-hidden flex flex-col p-0",
         isMobile
           ? "max-w-none w-[calc(100vw-1rem)] h-[94dvh] max-h-[94dvh]"
-          : "sm:max-w-6xl max-h-[90vh]"
+          // Un seul grand écran (30/11/2026) : le contenu complet s'y lit, plus de vue sur le côté.
+          : "sm:max-w-[min(96vw,1400px)] h-[92vh] max-h-[92vh]"
       )}>
         <DialogHeader className="px-6 pt-5 pb-3 shrink-0 border-b border-border space-y-0 text-left">
           <DialogTitle className="sr-only">{editingPost ? "Modifier le post" : "Ajouter un post"}</DialogTitle>
@@ -409,13 +410,6 @@ function CalendarPostDialogSession({ open, onOpenChange, editingPost, selectedDa
       </DialogContent>
     </Dialog>
 
-    {/* Content Viewer Sheet */}
-    <PostContentViewerSheet
-      showContentViewer={showContentViewer} setShowContentViewer={setShowContentViewer}
-      editingPost={editingPost} column={column} value={value}
-      savedPreviewContent={savedPreviewContent} setSavedPreviewContent={setSavedPreviewContent}
-      previewMounted={previewMounted} handleOpenAtelier={handleOpenAtelier}
-    />
     </>
   );
 }

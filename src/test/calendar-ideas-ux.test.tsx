@@ -2,7 +2,7 @@ import React from 'react';
 import { render, screen, fireEvent, waitFor, cleanup, act } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-const state = vi.hoisted(() => ({ user: { id: 'user' }, scope: 'A', list: vi.fn(), rpc: vi.fn(), flags: vi.fn(), full: vi.fn(), selects: [] as string[], neq: [] as string[] }));
+const state = vi.hoisted(() => ({ user: { id: 'user' }, scope: 'A', list: vi.fn(), rpc: vi.fn(), flags: vi.fn(), full: vi.fn(), selects: [] as string[], neq: [] as string[], deleted: [] as string[] }));
 vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ user: state.user }) }));
 vi.mock('@/contexts/DemoContext', () => ({ useDemoContext: () => ({ isDemoMode: false }) }));
 vi.mock('@/hooks/use-workspace-query', () => ({ useWorkspaceFilter: () => ({ column: 'workspace_id', value: state.scope }), useWorkspaceId: () => state.scope }));
@@ -15,8 +15,8 @@ vi.mock('@/integrations/supabase/client', () => ({ supabase: {
   let scope: string, columns = '', id = '';
   const q: any = {
    select: (c: string) => { columns = c; state.selects.push(c); return q; },
-   eq: (col: string, value: string) => { if (col === 'id') id = value; else scope = value; return q; },
-   is: () => q, not: () => q, neq: (col: string) => { state.neq.push(col); return q; },
+   eq: (col: string, value: string) => { if (col === 'id') { id = value; if (state.deleted.at(-1) === 'pending') state.deleted[state.deleted.length - 1] = value; } else scope = value; return q; },
+   is: () => q, not: () => q, delete: () => { state.deleted.push(id || 'pending'); return q; }, in: () => q, neq: (col: string) => { state.neq.push(col); return q; },
    order: () => state.list(scope),
    maybeSingle: () => state.full(id),
    then: (ok: any, ko: any) => Promise.resolve(state.flags(columns, scope)).then(ok, ko),
@@ -25,14 +25,15 @@ vi.mock('@/integrations/supabase/client', () => ({ supabase: {
  }
 } }));
 import { CalendarIdeasSidebar } from '@/components/calendar/CalendarIdeasSidebar';
+import { ConfirmDialogProvider } from '@/components/ui/confirm-dialog';
 const fullIdea = { id: 'rich', titre: 'Carrousel enregistré', format: 'carousel', canal: 'linkedin', status: 'ready', content_draft: null, content_data: { slides: [{ id: 's2', title: 'Deux' }, { id: 's1', title: 'Un' }], visual_urls: ['https://example.test/2.png'], custom: 'keep' }, updated_at: '2026-09-16T10:00:00Z' };
 // La liste du panneau est légère : sans content_data ni content_draft.
 const { content_data: _data, content_draft: _draft, ...rest } = fullIdea;
 const idea = { ...rest, has_content: true };
 function deferred() { let resolve!: (v: any) => void; const promise = new Promise(r => { resolve = r; }); return { promise, resolve }; }
-function App({ refreshed = 0, onPlanned = vi.fn(), onOpen = vi.fn() }) { return <MemoryRouter><CalendarIdeasSidebar refreshKey={refreshed} onIdeaPlanned={onPlanned} onIdeaClick={onOpen}/></MemoryRouter>; }
+function App({ refreshed = 0, onPlanned = vi.fn(), onOpen = vi.fn() }) { return <MemoryRouter><ConfirmDialogProvider><CalendarIdeasSidebar refreshKey={refreshed} onIdeaPlanned={onPlanned} onIdeaClick={onOpen}/></ConfirmDialogProvider></MemoryRouter>; }
 beforeEach(() => {
- state.scope = 'A'; state.selects = []; state.neq = [];
+ state.scope = 'A'; state.selects = []; state.neq = []; state.deleted = [];
  state.list.mockReset().mockResolvedValue({ data: [idea], error: null }); state.rpc.mockReset();
  state.flags.mockReset().mockImplementation((columns: string) => ({ data: columns === 'id' ? [{ id: 'rich' }] : [], error: null }));
  state.full.mockReset().mockResolvedValue({ data: fullIdea, error: null });
@@ -115,17 +116,38 @@ it('the list is one single read: no extra query to know which ideas have content
 it('opening a heavy idea shows « Ouverture… » on its card and ignores repeated clicks', async () => {
  const pending = deferred(); const onOpen = vi.fn().mockReturnValue(pending.promise);
  render(<App onOpen={onOpen}/>);
- fireEvent.click(await screen.findByRole('button', { name: 'Ouvrir' }));
+ fireEvent.click(await screen.findByRole('button', { name: idea.titre }));
  const busy = screen.getByRole('button', { name: /Ouverture…/ });
  expect(busy).toBeDisabled(); expect(busy).toHaveAttribute('aria-busy', 'true');
- fireEvent.click(screen.getByRole('button', { name: idea.titre }));
+ fireEvent.click(screen.getByRole('button', { name: /Ouverture…/ }));
  expect(onOpen).toHaveBeenCalledTimes(1);
  await act(async () => pending.resolve(undefined));
- expect(screen.getByRole('button', { name: 'Ouvrir' })).toBeEnabled();
+ expect(screen.getByRole('button', { name: idea.titre })).toBeEnabled();
 });
 it('a failed opening still gives the button back', async () => {
  const onOpen = vi.fn().mockRejectedValue(new Error('offline'));
  render(<App onOpen={onOpen}/>);
- fireEvent.click(await screen.findByRole('button', { name: 'Ouvrir' }));
- await waitFor(() => expect(screen.getByRole('button', { name: 'Ouvrir' })).toBeEnabled());
+ fireEvent.click(await screen.findByRole('button', { name: idea.titre }));
+ await waitFor(() => expect(screen.getByRole('button', { name: idea.titre })).toBeEnabled());
+});
+
+it('la croix demande avant de supprimer, et « Garder » ne supprime rien (30/11/2026)', async () => {
+ render(<App/>);
+ fireEvent.click(await screen.findByRole('button', { name: `Supprimer : ${idea.titre}` }));
+ expect(await screen.findByText('Supprimer cette idée ?')).toBeInTheDocument();
+ expect(screen.getByText(/contenu déjà écrit/)).toBeInTheDocument();
+ fireEvent.click(screen.getByRole('button', { name: 'Garder' }));
+ await waitFor(() => expect(screen.queryByText('Supprimer cette idée ?')).not.toBeInTheDocument());
+ expect(state.deleted).toEqual([]);
+ expect(screen.getByText(idea.titre)).toBeInTheDocument();
+ fireEvent.click(screen.getByRole('button', { name: `Supprimer : ${idea.titre}` }));
+ fireEvent.click(await screen.findByRole('button', { name: 'Supprimer' }));
+ await waitFor(() => expect(state.deleted).toContain('rich'));
+ await waitFor(() => expect(screen.queryByText(idea.titre)).not.toBeInTheDocument());
+});
+it('toute la carte s’attrape : plus de poignée à part', async () => {
+ render(<App/>);
+ const card = (await screen.findByText(idea.titre)).closest('article')!;
+ expect(card).toHaveAttribute('aria-roledescription', 'carte à glisser sur une date');
+ expect(screen.queryByRole('button', { name: /^Glisser :/ })).not.toBeInTheDocument();
 });

@@ -559,21 +559,25 @@ describe("brouillon rapide", () => {
   });
 });
 
-describe("lecteur plein écran", () => {
+describe("contenu complet dans la fenêtre (un seul écran, 30/11/2026)", () => {
   it.each([
     ["reel", "🎬 Script complet", "true"], ["carousel", "📑 Slides détaillées", "false"],
-    ["carousel_photo", "📸 Carrousel photo", "false"], ["stories", "📱 Séquence complète", "true"],
-  ])("%s : titre et modification", async (type, titre, editable) => {
+    ["carousel_photo", "📸 Carrousel photo", "false"],
+  ])("%s : visible sans clic, sans vue sur le côté", async (type, titre, editable) => {
     renderDialog({ editingPost: post({ story_sequence_detail: { type } }) });
-    fireEvent.click(screen.getByText("faux:plein-écran"));
     expect(await screen.findByText(titre)).toBeInTheDocument();
     expect(screen.getByTestId("viewer").textContent).toBe(editable);
     expect(!!screen.queryByText("Modifier dans l’éditeur de carrousel")).toBe(type.startsWith("carousel"));
+    expect(screen.queryByText("faux:plein-écran")).not.toBeInTheDocument();
+  });
+
+  it("une série de stories garde ses vignettes, sans doublon", () => {
+    renderDialog({ editingPost: post({ story_sequence_detail: { type: "stories", stories: [{ text: "Un" }] } }) });
+    expect(screen.queryByTestId("post-content-inline")).not.toBeInTheDocument();
   });
 
   it("« Modifier dans l'éditeur de carrousel » ouvre l'atelier", async () => {
     renderDialog({ editingPost: post({ story_sequence_detail: { type: "carousel" } }) });
-    fireEvent.click(screen.getByText("faux:plein-écran"));
     fireEvent.click(await screen.findByText("Modifier dans l’éditeur de carrousel"));
     await waitFor(() => expect(m.navigate).toHaveBeenCalledWith("/creer?canal=instagram", expect.anything()));
   });
@@ -581,7 +585,6 @@ describe("lecteur plein écran", () => {
   it.each([[null, "success"], [{ message: "refus" }, "error"]])("retour à l'original (erreur : %o)", async (err, issue) => {
     if (err) m.updateError.push(err);
     renderDialog({ editingPost: post({ story_sequence_detail: { type: "reel" }, original_content_data: { type: "reel", v: 0 } }) });
-    fireEvent.click(screen.getByText("faux:plein-écran"));
     fireEvent.click(await screen.findByText("faux:original"));
     await waitFor(() => expect(m.updates[0]).toMatchObject({ id: "p1", patch: { story_sequence_detail: { type: "reel", v: 0 } } }));
     if (issue === "success") await waitFor(() => expect(m.toast.success).toHaveBeenCalledWith("Version originale restaurée"));

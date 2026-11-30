@@ -57,7 +57,7 @@ export function CalendarFilterBar({
   const pillOff = "bg-card text-foreground border-border hover:border-primary/40";
 
   return (
-    <Collapsible open={open} onOpenChange={setOpen} className="mb-4">
+    <Collapsible open={open} onOpenChange={setOpen} className="contents">
       <div className="flex flex-wrap items-center gap-2">
         <select aria-label="Filtrer le calendrier par canal" value={canalFilter} onChange={e => onCanalChange(e.target.value)} className="rounded-lg border border-border bg-card px-3 py-1.5 text-xs text-foreground max-w-full">
           {CANAL_FILTERS.map(ch => <option key={ch.id} value={ch.id} disabled={!ch.enabled}>{ch.label}{!ch.enabled ? " (Bientôt)" : ""}</option>)}
@@ -91,8 +91,9 @@ export function CalendarFilterBar({
         )}
       </div>
 
-      <CollapsibleContent>
-        <div className="mt-3 space-y-3 rounded-xl border border-border bg-card p-3">
+      {/* La barre vit dans la ligne du mois (30/11/2026) : le panneau déplié passe à la ligne. */}
+      <CollapsibleContent className="basis-full">
+        <div className="space-y-3 rounded-xl border border-border bg-card p-3">
           {/* Objectif */}
           <div>
             <p className="mb-1.5 text-2xs font-semibold uppercase tracking-wide text-muted-foreground">Objectif</p>

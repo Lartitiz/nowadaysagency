@@ -5,7 +5,7 @@
 // (content_briefs) et le guide restent dans la fenêtre : sur mobile, l'onglet
 // « Éditer » est démonté quand on change d'onglet, une lecture ici serait
 // relancée à chaque retour.
-import type { Dispatch, MutableRefObject, SetStateAction } from "react";
+import type { Dispatch, MutableRefObject, ReactNode, SetStateAction } from "react";
 import { ChevronDown, Upload } from "lucide-react";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { TextareaWithVoice as Textarea } from "@/components/ui/textarea-with-voice";
@@ -50,7 +50,8 @@ interface PostEditionBlockProps {
   handleSave: () => void;
   onOpenChange: (open: boolean) => void;
   isMobile: boolean;
-  setShowContentViewer: (open: boolean) => void;
+  /** Le contenu complet (slides, script) affiché dans la fenêtre, sous le sujet (30/11/2026). */
+  structuredView?: ReactNode;
   uploading: boolean;
   handleMediaUpload: (e: React.ChangeEvent<HTMLInputElement>) => Promise<void>;
   showSecondary: boolean;
@@ -62,7 +63,7 @@ interface PostEditionBlockProps {
   storyDetail?: any;
 }
 
-export function PostEditionBlock({ editingPost, theme, setTheme, themeRef, contentDraft, setContentDraft, accroche, setAccroche, status, setStatus, isGenerating, handleSmartGenerate, handleCopy, handleOpenAtelier, handleNavigateToDeepen, postCanal, format, angle, objectif, notes, setNotes, mediaUrls, setMediaUrls, handleSave, onOpenChange, isMobile, setShowContentViewer, uploading, handleMediaUpload, showSecondary, setShowSecondary, linkedBrief, guide, ownerName, storyDetail }: PostEditionBlockProps) {
+export function PostEditionBlock({ editingPost, theme, setTheme, themeRef, contentDraft, setContentDraft, accroche, setAccroche, status, setStatus, isGenerating, handleSmartGenerate, handleCopy, handleOpenAtelier, handleNavigateToDeepen, postCanal, format, angle, objectif, notes, setNotes, mediaUrls, setMediaUrls, handleSave, onOpenChange, isMobile, structuredView, uploading, handleMediaUpload, showSecondary, setShowSecondary, linkedBrief, guide, ownerName, storyDetail }: PostEditionBlockProps) {
   // Série de stories : on ne met pas le curseur dans le sujet (la fiche sert à
   // revoir et ouvrir les stories), et l'ajout de visuels libres ne les touche pas.
   const storiesMode = isCalendarStories(storyDetail ?? editingPost?.story_sequence_detail);
@@ -82,6 +83,8 @@ export function PostEditionBlock({ editingPost, theme, setTheme, themeRef, conte
         />
       </div>
 
+      {structuredView}
+
       <CalendarPostContent
         editingPost={editingPost} theme={theme}
         contentDraft={contentDraft} setContentDraft={setContentDraft}
@@ -93,7 +96,6 @@ export function PostEditionBlock({ editingPost, theme, setTheme, themeRef, conte
         postCanal={postCanal} format={format} angle={angle}
         objectif={objectif} notes={notes} mediaUrls={mediaUrls}
         onSaveAndClose={() => { handleSave(); onOpenChange(false); }}
-        onShowContentViewer={isMobile ? () => setShowContentViewer(true) : undefined}
         storyDetail={storyDetail}
         onOpenStoriesEditor={(i) => { void handleOpenAtelier(i); }}
       />

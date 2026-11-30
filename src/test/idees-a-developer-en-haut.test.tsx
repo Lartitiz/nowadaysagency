@@ -1,6 +1,6 @@
 import React from 'react';
-// Choix I8 du chantier S (18/10/2026) : dans Mes idées, les idées encore sans
-// contenu passent en haut (celles du diagnostic d'abord), puis les contenus.
+// Mes idées : depuis le 30/11/2026, une seule liste chronologique. Le choix I8
+// (18/10/2026, idées du diagnostic en tête) et les deux onglets du 26/11 sont abandonnés.
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
@@ -50,33 +50,51 @@ beforeEach(() => {
 });
 afterEach(cleanup);
 
-// Deux onglets depuis le 26/11/2026 : « Idées à développer » et « Mes contenus ».
-const titles = (ul: HTMLElement) => Array.from(ul.children).filter((el) => el.tagName === 'LI').map((li) => li.querySelector('h3')?.textContent);
+// Une seule liste depuis le 30/11/2026 (plus d'onglets), du plus récent au plus ancien.
+const titles = (root: HTMLElement) => Array.from(root.querySelectorAll('li')).map((li) => li.querySelector('h3')?.textContent);
 
-it('onglet des idées : celles du diagnostic d’abord, et les deux compteurs s’additionnent', async () => {
+it('une seule liste : idées et contenus mêlés, du plus récent au plus ancien, idées du diagnostic à leur date', async () => {
   render(<MemoryRouter initialEntries={['/idees']}><IdeasPage /></MemoryRouter>);
-  const todo = await screen.findByTestId('ideas-todo-list');
-  expect(titles(todo)).toEqual(['Idée du diagnostic', 'Deuxième idée du diagnostic', 'Idée gardée récente']);
-  expect(screen.queryByTestId('ideas-list')).toBeNull();
-  expect(screen.getByTestId('ideas-tab-idees')).toHaveTextContent('Idées à développer3');
-  expect(screen.getByTestId('ideas-tab-contenus')).toHaveTextContent('Mes contenus3');
+  const list = await screen.findByTestId('ideas-list');
+  await waitFor(() => expect(titles(list)).toHaveLength(6));
+  expect(titles(list)).toEqual(['Carrousel tout neuf', 'Deuxième idée du diagnostic', 'Déjà au calendrier', 'Demande commencée', 'Idée gardée récente', 'Idée du diagnostic']);
+  expect(screen.queryByRole('tab')).toBeNull();
+  expect(screen.getByTestId('ideas-filter-tout')).toHaveTextContent('6');
+  expect(screen.getByTestId('ideas-filter-idees')).toHaveTextContent('3');
+  expect(screen.getByTestId('ideas-filter-crees')).toHaveTextContent('3');
+  expect(screen.getByTestId('ideas-filter-calendrier')).toHaveTextContent('1');
 });
 
-it('onglet des contenus : du plus récent au plus ancien, étiquette sur la vignette, sujet écrit sur un contenu pas terminé', async () => {
-  render(<MemoryRouter initialEntries={['/idees?vue=contenus']}><IdeasPage /></MemoryRouter>);
+it('« juste une idée » et « déjà créé » se voient sur la carte', async () => {
+  render(<MemoryRouter initialEntries={['/idees']}><IdeasPage /></MemoryRouter>);
   const list = await screen.findByTestId('ideas-list');
-  await waitFor(() => expect(titles(list)).toHaveLength(3));
-  expect(titles(list)).toEqual(['Carrousel tout neuf', 'Déjà au calendrier', 'Demande commencée']);
+  await waitFor(() => expect(titles(list)).toHaveLength(6));
+  expect(screen.getAllByTestId('idea-todo-card')).toHaveLength(3);
+  screen.getAllByTestId('idea-todo-card').forEach((card) => expect(card).toHaveTextContent('Juste une idée'));
+  const badges = Array.from(list.querySelectorAll('[data-testid="content-badge"]')).map((b) => b.textContent);
+  expect(badges).toEqual(['✓ Créé', '📅 Au calendrier', 'Pas terminé']);
   const brief = screen.getByTestId('brief-card');
-  expect(brief.querySelector('[data-testid="content-badge"]')).toHaveTextContent('Pas terminé');
   expect(brief.querySelector('[data-testid="idea-cover"]')).toHaveTextContent('Demande commencée');
   expect(screen.queryByText(/Demande en cours|Demande à reprendre/)).toBeNull();
-  expect(list.children[1].querySelector('[data-testid="content-badge"]')).toHaveTextContent('Au calendrier');
 });
 
-it('les anciennes adresses ouvrent le bon onglet', async () => {
-  render(<MemoryRouter initialEntries={['/idees?etat=created']}><IdeasPage /></MemoryRouter>);
-  expect(await screen.findByTestId('ideas-list')).toBeTruthy();
+it('les pastilles filtrent : juste des idées, au calendrier', async () => {
+  render(<MemoryRouter initialEntries={['/idees']}><IdeasPage /></MemoryRouter>);
+  const list = await screen.findByTestId('ideas-list');
+  await waitFor(() => expect(titles(list)).toHaveLength(6));
+  fireEvent.click(screen.getByTestId('ideas-filter-idees'));
+  expect(titles(screen.getByTestId('ideas-list'))).toEqual(['Deuxième idée du diagnostic', 'Idée gardée récente', 'Idée du diagnostic']);
+  fireEvent.click(screen.getByTestId('ideas-filter-calendrier'));
+  expect(titles(screen.getByTestId('ideas-list'))).toEqual(['Déjà au calendrier']);
+});
+
+it('les anciennes adresses ouvrent la liste entière', async () => {
+  for (const url of ['/idees?etat=created', '/idees?vue=contenus', '/idees?vue=idees']) {
+    render(<MemoryRouter initialEntries={[url]}><IdeasPage /></MemoryRouter>);
+    const list = await screen.findByTestId('ideas-list');
+    await waitFor(() => expect(titles(list)).toHaveLength(6));
+    cleanup();
+  }
 });
 
 it('le même sujet commencé plusieurs fois n’apparaît qu’une fois, et le tri par format ne garde que ce format', async () => {
@@ -87,13 +105,12 @@ it('le même sujet commencé plusieurs fois n’apparaît qu’une fois, et le t
     { id: 'b1', subject: 'La pré-commercialisation', format: 'carousel', created_at: '2026-04-13T10:00:00Z' },
     { id: 'b2', subject: 'La pré-commercialisation', format: 'carousel', created_at: '2026-04-15T10:00:00Z' },
   ], error: null }));
-  render(<MemoryRouter initialEntries={['/idees?vue=contenus']}><IdeasPage /></MemoryRouter>);
-  const list = await screen.findByTestId('ideas-list');
-  await waitFor(() => expect(titles(list)).toEqual(['Mon reel', 'Mon carrousel', 'La pré-commercialisation']));
+  render(<MemoryRouter initialEntries={['/idees']}><IdeasPage /></MemoryRouter>);
+  await waitFor(() => expect(titles(screen.getByTestId('ideas-list'))).toEqual(['Mon reel', 'Mon carrousel', 'La pré-commercialisation']));
   fireEvent.change(screen.getByLabelText('Filtrer par format'), { target: { value: 'reel' } });
-  expect(titles(list)).toEqual(['Mon reel']);
+  expect(titles(screen.getByTestId('ideas-list'))).toEqual(['Mon reel']);
   fireEvent.change(screen.getByLabelText('Filtrer par format'), { target: { value: 'carousel' } });
-  expect(titles(list)).toEqual(['Mon carrousel', 'La pré-commercialisation']);
+  expect(titles(screen.getByTestId('ideas-list'))).toEqual(['Mon carrousel', 'La pré-commercialisation']);
 });
 
 // Vignettes à la Canva (13/11/2026) : une idée sans contenu n'a pas de faux
@@ -104,15 +121,14 @@ it('montre la slide 1 des contenus qui en ont une, une page texte sinon, rien po
     row('texte', 'Post sans visuel', { format: 'post', status: 'drafting', has_content: true, created_at: '2026-10-17T10:00:00Z', preview_data: { body: 'Le début de mon post' } }),
     row('vide', 'Idée sans contenu', { has_content: false, created_at: '2026-10-16T10:00:00Z' }),
   ] : [], error: null }));
-  render(<MemoryRouter initialEntries={['/idees?vue=contenus']}><IdeasPage /></MemoryRouter>);
+  render(<MemoryRouter initialEntries={['/idees']}><IdeasPage /></MemoryRouter>);
   const list = await screen.findByTestId('ideas-list');
   await waitFor(() => expect(list.querySelectorAll('[data-testid="idea-cover"]')).toHaveLength(2));
   const covers = Array.from(list.querySelectorAll('[data-testid="idea-cover"]'));
   expect(covers.map((c) => c.getAttribute('data-cover'))).toEqual(['slide', 'text']);
   expect(covers[0]).toHaveTextContent('1/8');
   expect(covers[1]).toHaveTextContent('Le début de mon post');
-  fireEvent.click(screen.getByTestId('ideas-tab-idees'));
-  expect(screen.getByTestId('ideas-todo-list').querySelector('[data-testid="idea-cover"]')).toBeNull();
+  expect(screen.getByTestId('idea-todo-card').querySelector('[data-testid="idea-cover"]')).toBeNull();
   expect(state.selects.some((c) => c.includes('cover'))).toBe(true);
 });
 
@@ -120,7 +136,7 @@ it('un brouillon de Créer pas encore écrit porte « Pas terminé » et son suj
   state.read.mockReset().mockImplementation((table: string) => ({ data: table === 'saved_ideas' ? [
     row('brouillon', 'Visite de chantier', { has_content: true, created_at: '2026-10-18T10:00:00Z', draft_head: "Brouillon commencé (choix du format) : reprends-le là où tu t'étais arrêtée." }),
   ] : [], error: null }));
-  render(<MemoryRouter initialEntries={['/idees?vue=contenus']}><IdeasPage /></MemoryRouter>);
+  render(<MemoryRouter initialEntries={['/idees']}><IdeasPage /></MemoryRouter>);
   const list = await screen.findByTestId('ideas-list');
   expect(list.querySelector('[data-testid="content-badge"]')).toHaveTextContent('Pas terminé');
   expect(list.querySelector('[data-testid="idea-cover"]')).toHaveTextContent('Visite de chantier');

@@ -9,7 +9,6 @@ import { useNavigate } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
 import { useWorkspaceId } from "@/hooks/use-workspace-query";
 import { supabase } from "@/integrations/supabase/client";
-import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetDescription } from "@/components/ui/sheet";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { useConfirm } from "@/components/ui/confirm-dialog";
@@ -467,31 +466,18 @@ export function IdeaDetailSheet({ idea, open, onOpenChange, onUpdated, onPlanned
     </div>
   );
 
-  if (isMobile) {
-    return (
-      <Dialog open={open} onOpenChange={onOpenChange}>
-        <DialogContent className="sm:max-w-md max-h-[90vh] overflow-y-auto">
-          <DialogHeader className="text-left">
-            <DialogTitle className="sr-only">Modifier l'idée</DialogTitle>
-            <DialogDescription className="sr-only">Formulaire de modification de l'idée</DialogDescription>
-            {contextHeader}
-          </DialogHeader>
-          {content}
-        </DialogContent>
-      </Dialog>
-    );
-  }
-
+  // Une fenêtre au centre, ordinateur comme téléphone (30/11/2026) : plus de vue
+  // qui glisse sur le côté, une idée s'ouvre comme un contenu du calendrier.
   return (
-    <Sheet open={open} onOpenChange={onOpenChange}>
-      <SheetContent side="right" className="w-full sm:max-w-md overflow-y-auto">
-        <SheetHeader className="text-left">
-          <SheetTitle className="sr-only">Modifier l'idée</SheetTitle>
-          <SheetDescription className="sr-only">Formulaire de modification de l'idée</SheetDescription>
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className={isMobile ? "sm:max-w-md max-h-[90vh] overflow-y-auto" : "sm:max-w-3xl max-h-[92vh] overflow-y-auto p-8"}>
+        <DialogHeader className="text-left">
+          <DialogTitle className="sr-only">Modifier l'idée</DialogTitle>
+          <DialogDescription className="sr-only">Formulaire de modification de l'idée</DialogDescription>
           {contextHeader}
-        </SheetHeader>
+        </DialogHeader>
         {content}
-      </SheetContent>
-    </Sheet>
+      </DialogContent>
+    </Dialog>
   );
 }
