@@ -5,6 +5,8 @@ export interface ActuAngle {
   hook: string;
   description: string;
   format_suggere: string;
+  /** Question de l'étape Précisions reliée à l'actu (newsjacking-angles, 30/11/2026). */
+  question?: string;
 }
 
 export interface Actu {

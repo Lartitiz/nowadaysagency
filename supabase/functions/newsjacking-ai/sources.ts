@@ -238,3 +238,37 @@ export function normaliserActus(actus: any[], strip: (t: string) => string): any
         : [],
     }));
 }
+
+/**
+ * Au moins `minimum` actu(s) « Mon secteur » quand la recherche dédiée au métier
+ * en a trouvé (Loom du 30/11/2026 : « Tout le monde en parle » 5, « Mon secteur » 0).
+ * Le modèle a d'abord sa chance (il reçoit ces actus et écrit leur pont) ; sinon
+ * le code les ajoute, en remplaçant d'abord les actus « piste » de la fin, jamais
+ * au-delà de 5. Pas de doublon de lien ni de sujet.
+ */
+export function garantirSecteur(actus: any[], secteur: { titre?: string; resume?: string; source?: string; source_url?: string; date_publication?: string }[], minimum: number, strip: (t: string) => string): any[] {
+  const liste = [...actus];
+  let manque = minimum - liste.filter((a) => a?.type === "niche").length;
+  if (manque <= 0 || secteur.length === 0) return liste;
+  const urls = new Set(liste.map((a) => String(a?.source_url || "").trim().toLowerCase()).filter(Boolean));
+  const sujets = liste.map((a) => motsForts(`${a?.titre || ""} ${a?.evenement || ""}`));
+  for (const s of secteur) {
+    if (manque <= 0) break;
+    const url = String(s?.source_url || "").trim().toLowerCase();
+    const mots = motsForts(s?.titre);
+    if (!url || urls.has(url) || sujets.some((deja) => [...mots].filter((m) => deja.has(m)).length >= 2)) continue;
+    const actu = {
+      titre: strip(s.titre || "").slice(0, 140), resume: strip(s.resume || ""), source: s.source || "", source_url: s.source_url,
+      date_publication: dateIso(s.date_publication), type: "niche", famille: "quotidien", evenement: strip(s.titre || "").slice(0, 80),
+      axe: "actu_connectable", ton: "entre_deux", force_pont: "moyen", lien: "direct", faits_cles: [],
+      pertinence: "Actu de ton métier cette semaine : ton regard de professionnelle a sa place ici, dis ce que ça change pour tes clientes.",
+    };
+    if (liste.length >= 5) {
+      const i = [...liste.keys()].reverse().find((k) => liste[k]?.type !== "niche" && liste[k]?.lien === "piste") ?? [...liste.keys()].reverse().find((k) => liste[k]?.type !== "niche");
+      if (i === undefined) break;
+      liste[i] = actu;
+    } else liste.push(actu);
+    urls.add(url); sujets.push(mots); manque--;
+  }
+  return liste;
+}

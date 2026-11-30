@@ -28,6 +28,8 @@ export interface PerplexityActu {
 
 export interface PerplexityResult {
   actus: PerplexityActu[];
+  /** Actus du métier de la personne, cherchées à part (vide si rien ou hors mode par défaut). */
+  secteur?: PerplexityActu[];
   citations: string[];
   raw_response?: string;
 }
@@ -156,10 +158,10 @@ async function callSonar(opts: {
   apiKey: string;
   signal?: AbortSignal;
   mode?: "default" | "scoop";
-  /** Recherche réservée aux sorties culturelles (29/11/2026). */
-  culture?: boolean;
+  /** Recherche réservée à l'actu du métier de la personne (30/11/2026). */
+  secteur?: string;
 }): Promise<{ actus: PerplexityActu[]; citations: string[]; raw: string }> {
-  const { niche, universKeywords, excludedUrls, recency, afterDate, todayLabel, apiKey, signal, mode = "default", culture = false } = opts;
+  const { niche, universKeywords, excludedUrls, recency, afterDate, todayLabel, apiKey, signal, mode = "default", secteur } = opts;
 
   const universLine = universKeywords.length
     ? `Centres d'intérêt de cette personne (pour aiguiller la sélection, pas pour restreindre) : ${universKeywords.slice(0, 6).join(", ")}.`
@@ -173,10 +175,11 @@ async function callSonar(opts: {
 
   // Prompts épurés : règles stables dans le system, requête de recherche dans le user.
   // Sonar utilise le user message comme base de sa requête web → on le garde court.
-  const userPrompt = culture
-    ? `Date du jour : ${todayLabel}. Sorties ou diffusions depuis le ${afterLabel}.
+  const userPrompt = secteur
+    ? `Date du jour : ${todayLabel}. Articles publiés depuis le ${afterLabel}.
 
-Trouve 3 sorties culturelles dont on parle en France en ce moment : un film, une série, un livre, un album, une émission ou une exposition que le grand public connaît (salles pleines, série très regardée, livre primé, album attendu). Trois œuvres différentes, de trois genres différents si possible. Pour chacune : ce qui sort, et pourquoi on en parle (succès, débat, sujet de société que l'œuvre aborde).${excludedLine}`
+Métier de la personne : ${secteur.slice(0, 300)}.
+Trouve 3 actualités de ce métier ou de son marché en France, publiées depuis cette date : une annonce, un chiffre ou une étude publiés, une décision, une loi ou une règle qui change, un rachat, un lancement, une polémique du secteur. Trois sujets différents. Pour chacune, l'adresse est celle de l'ARTICLE lui-même : jamais une page d'accueil, une rubrique, ni la page d'un salon, d'une remise de prix, d'un webinaire ou d'une formation.${excludedLine}`
     : mode === "scoop"
     ? `Date du jour : ${todayLabel}. Actus actives depuis le ${afterLabel}.
 
@@ -306,19 +309,35 @@ Pour chaque actu : titre court (<90 caractères), résumé factuel en 2 phrases,
   return { actus: enriched, citations, raw: content };
 }
 
-/** Attente maximale de la recherche culturelle, lancée en parallèle. */
-const CULTURE_ATTENTE_MS = 10_000;
+/** Attente maximale de la recherche de secteur, lancée en parallèle : jamais plus long que le reste. */
+const SECTEUR_ATTENTE_MS = 12_000;
 
 /**
- * Glisse les sorties culturelles dans les actus chaudes : la première en 2e
- * place (elle survit à la coupe à 5), la suivante en fin de liste. Pas de
- * doublon de lien.
+ * Actus du métier de la personne (Loom du 30/11/2026 : « Mon secteur » à 0 sur
+ * 5, et un film sans lien en 2e place). Elle remplace la recherche réservée
+ * aux sorties culturelles du 29/11 : même coût, une recherche Perplexity.
+ * Mêmes filtres que le reste (article daté de moins de 21 jours, pas de page
+ * sans article ni d'évènement) ; jamais bloquante.
  */
-export function melerCulture(actus: PerplexityActu[], culture: PerplexityActu[]): PerplexityActu[] {
-  const liens = new Set(actus.map((a) => (a.source_url || "").trim().toLowerCase()).filter(Boolean));
-  const neuves = culture.filter((c) => !c.source_url || !liens.has(c.source_url.trim().toLowerCase())).slice(0, 2);
-  if (neuves.length === 0) return actus;
-  return [...actus.slice(0, 1), neuves[0], ...actus.slice(1), ...neuves.slice(1)];
+export async function fetchSectorNews(opts: { secteur: string; excludedUrls?: string[]; apiKey: string; signal?: AbortSignal; attenteMs?: number }): Promise<PerplexityActu[]> {
+  const { secteur, excludedUrls = [], apiKey, signal, attenteMs = SECTEUR_ATTENTE_MS } = opts;
+  if (!secteur.trim()) return [];
+  const excluded = new Set(excludedUrls.map((u) => u.trim().toLowerCase()));
+  const trouvees = await Promise.race([
+    callSonar({ universKeywords: [], excludedUrls, recency: "month", afterDate: new Date(Date.now() - 21 * 86_400_000), todayLabel: todayISO(), apiKey, signal, secteur })
+      .then((r) => r.actus).catch((e) => { console.warn("[perplexity] secteur (non bloquant):", (e as Error).message); return [] as PerplexityActu[]; }),
+    new Promise<PerplexityActu[]>((ok) => setTimeout(() => ok([]), attenteMs)),
+  ]);
+  const gardees = trouvees.filter((a) => {
+    if (!a.titre || !a.resume || !a.source_url) return false;
+    if (excluded.has(a.source_url.trim().toLowerCase())) return false;
+    if (/non v[ée]rifi[ée]e?s?\b|\baucune?\b.*\b(v[ée]rifiable|retenue?)\b/i.test(a.titre)) return false;
+    if (pageSansArticle(a.source_url, true)) return false;
+    if (!isFreshEnough(a.date_publication, 21)) return false;
+    return !looksEvergreen(a, "default");
+  });
+  console.log(`[perplexity] secteur : ${trouvees.length} trouvée(s), ${gardees.length} gardée(s)${gardees.length ? ` : ${gardees.map((a) => a.titre.slice(0, 50)).join(" | ")}` : ""}`);
+  return gardees;
 }
 
 /**
@@ -334,20 +353,15 @@ export async function fetchHotNews(opts: {
   apiKey: string;
   signal?: AbortSignal;
   mode?: "default" | "scoop";
+  /** Métier de la personne : ses actus sont cherchées en parallèle et rendues à part (`secteur`). */
+  secteur?: string;
 }): Promise<PerplexityResult> {
-  const { niche, universKeywords = [], recency = "week", excludedUrls = [], apiKey, signal, mode = "default" } = opts;
+  const { niche, universKeywords = [], recency = "week", excludedUrls = [], apiKey, signal, mode = "default", secteur = "" } = opts;
 
-  // Sorties culturelles cherchées à part, en même temps que le reste
-  // (29/11/2026) : une semaine dominée par un mouvement social ne remontait
-  // aucun film, livre ni série, et la liste ne parlait que de ce mouvement.
-  // Seulement sans demande précise de la personne ; jamais bloquant, et au
-  // plus `CULTURE_ATTENTE_MS` d'attente pour ne pas retarder les premières pistes.
-  const cultureEnCours: Promise<PerplexityActu[]> = mode === "default" && universKeywords.length === 0
-    ? Promise.race([
-        callSonar({ universKeywords: [], excludedUrls, recency: "month", afterDate: new Date(Date.now() - 21 * 86_400_000), todayLabel: todayISO(), apiKey, signal, culture: true })
-          .then((r) => r.actus).catch((e) => { console.warn("[perplexity] culture (non bloquant):", (e as Error).message); return []; }),
-        new Promise<PerplexityActu[]>((ok) => setTimeout(() => ok([]), CULTURE_ATTENTE_MS)),
-      ])
+  // Actus du métier cherchées à part, en même temps que le reste (30/11/2026) :
+  // seulement sans demande précise de la personne, et hors « actu choc ».
+  const secteurEnCours: Promise<PerplexityActu[]> = mode === "default" && universKeywords.length === 0 && secteur.trim()
+    ? fetchSectorNews({ secteur, excludedUrls, apiKey, signal })
     : Promise.resolve([]);
 
   const today = new Date();
@@ -444,12 +458,9 @@ export async function fetchHotNews(opts: {
     }
   }
 
-  const culture = filterPipeline(await cultureEnCours, 21);
-  if (culture.length > 0) console.log(`[perplexity] culture : ${culture.map((a) => a.titre.slice(0, 50)).join(" | ")}`);
-  kept = melerCulture(kept, culture);
-
   return {
     actus: kept,
+    secteur: await secteurEnCours,
     citations: first.citations,
     raw_response: first.raw,
   };
