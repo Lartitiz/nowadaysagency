@@ -49,7 +49,7 @@ const FORMAT_FILTERS = [
   { id: "all", label: "Tous" },
   { id: "post", label: "Posts" },
   { id: "carousel", label: "Carrousels" },
-  { id: "reel", label: "Reels" },
+  { id: "reel", label: "Vidéos" }, // reels Instagram et vidéos LinkedIn
   { id: "story", label: "Stories" },
 ];
 
@@ -365,7 +365,7 @@ export function AddIdeaDialog({ open, onOpenChange, onAdded }: { open: boolean; 
     { id: "carousel", label: "🎠 Carrousel" },
     { id: "reel", label: "🎬 Reel" },
     { id: "story", label: "📱 Story" },
-    { id: "linkedin", label: "💼 LinkedIn" },
+    { id: "linkedin", label: "💼 Post LinkedIn" },
   ];
 
   const OBJ_OPTIONS = [

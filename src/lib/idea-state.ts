@@ -130,10 +130,19 @@ export function sourceLabel(sourceModule: string | null | undefined, format?: st
   }
 }
 
-/** Familles de format du tri de « Mes idées » (Reel / Carrousel / …). */
+/** Canal d'une idée dont on change le format dans sa fiche. Une idée LinkedIn
+ * reste sur LinkedIn pour un carrousel ou une vidéo (les deux existent là-bas) ;
+ * « post » et « story » sont des formats Instagram, « linkedin » le post LinkedIn. */
+export function canalAfterFormatChange(idea: { format?: string | null; canal?: string | null }, nextFormat: string): string {
+  if (nextFormat === idea.format) return idea.canal || "instagram";
+  if (nextFormat === "linkedin") return "linkedin";
+  return idea.canal === "linkedin" && (nextFormat === "carousel" || nextFormat === "reel") ? "linkedin" : "instagram";
+}
+
+/** Familles de format du tri de « Mes idées » (Vidéo / Carrousel / …). « Vidéo » range les reels Instagram et les vidéos LinkedIn. */
 export const FORMAT_FAMILIES: { id: string; label: string }[] = [
   { id: "carousel", label: "Carrousel" },
-  { id: "reel", label: "Reel" },
+  { id: "reel", label: "Vidéo" },
   { id: "post", label: "Post" },
   { id: "stories", label: "Stories" },
   { id: "newsletter", label: "Newsletter" },
