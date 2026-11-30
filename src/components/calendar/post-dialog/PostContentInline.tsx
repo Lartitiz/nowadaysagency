@@ -1,22 +1,20 @@
-// Lecteur plein écran du contenu d'un post du calendrier (script, slides,
-// séquence) avec retour à la version d'origine. Sorti de CalendarPostDialog.tsx
-// à l'identique (fiche 13 de docs/robustesse/gros-fichiers.md, lot 2).
+// Le contenu d'un post du calendrier (slides, script) montré DANS la fenêtre,
+// avec retour à la version d'origine. Avant le 30/11/2026, c'était une vue qui
+// glissait sur le côté (bouton plein écran) : deux façons d'ouvrir le même
+// contenu, Laetitia en voulait une seule, comme l'écran des stories.
 // `savedPreviewContent` et `previewMounted` restent dans la fenêtre (anti-mise
 // à jour après démontage) et arrivent en props.
-import type { MutableRefObject } from "react";
+import { useState, type MutableRefObject } from "react";
 import { SavedContentPreview } from "@/components/SavedContentPreview";
 import { RevertToOriginalButton } from "@/components/ContentPreview";
 import { Button } from "@/components/ui/button";
-import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetDescription } from "@/components/ui/sheet";
 import { supabase } from "@/integrations/supabase/client";
 import { friendlyError } from "@/lib/error-messages";
 import { toast } from "sonner";
 import { isCalendarStories } from "@/lib/calendar-stories-resume";
 import type { CalendarPost } from "@/lib/calendar-constants";
 
-interface PostContentViewerSheetProps {
-  showContentViewer: boolean;
-  setShowContentViewer: (open: boolean) => void;
+interface PostContentInlineProps {
   editingPost: CalendarPost | null;
   column: string;
   value: string;
@@ -26,23 +24,28 @@ interface PostContentViewerSheetProps {
   handleOpenAtelier: () => Promise<void>;
 }
 
-export function PostContentViewerSheet({ showContentViewer, setShowContentViewer, editingPost, column, value, savedPreviewContent, setSavedPreviewContent, previewMounted, handleOpenAtelier }: PostContentViewerSheetProps) {
+export function PostContentInline({ editingPost, column, value, savedPreviewContent, setSavedPreviewContent, previewMounted, handleOpenAtelier }: PostContentInlineProps) {
+  // Relu après un retour à l'original (la vue sur le côté se fermait, ici elle reste).
+  const [revision, setRevision] = useState(0);
+  const type = (editingPost?.story_sequence_detail as any)?.type || "";
+  // Rien à montrer ici : pas de contenu structuré, une composition photo, ou une
+  // série de stories (elle a déjà ses vignettes dans la fenêtre).
+  if (!editingPost || !type || type === "photo_composition" || isCalendarStories(editingPost.story_sequence_detail)) return null;
   return (
-    <Sheet open={showContentViewer} onOpenChange={setShowContentViewer}>
-      <SheetContent side="right" className="w-full sm:max-w-lg overflow-y-auto">
-        <SheetHeader>
-          <SheetTitle className="font-display">
+    <section className="space-y-3 rounded-[12px] border border-border bg-card/40 p-3" data-testid="post-content-inline">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h3 className="font-display text-base font-semibold">
             {(editingPost?.story_sequence_detail as any)?.type === "reel" ? "🎬 Script complet"
               : (editingPost?.story_sequence_detail as any)?.type === "carousel" ? "📑 Slides détaillées"
               : (editingPost?.story_sequence_detail as any)?.type === "carousel_photo" ? "📸 Carrousel photo"
               : (editingPost?.story_sequence_detail as any)?.type === "carousel_mix" ? "✨ Carrousel mixte"
               : "📱 Séquence complète"}
-          </SheetTitle>
-          <SheetDescription className="sr-only">Visualisation du contenu généré</SheetDescription>
-        </SheetHeader>
-        <div className="mt-4 space-y-4">
-          {showContentViewer && editingPost && <SavedContentPreview
-            key={`${editingPost.id}:${showContentViewer}`}
+          </h3>
+          {/^carousel/.test((editingPost?.story_sequence_detail as any)?.type || "") && <Button size="sm" className="rounded-pill" onClick={() => { void handleOpenAtelier(); }}>Modifier dans l’éditeur de carrousel</Button>}
+        </div>
+        <div className="space-y-4">
+          {<SavedContentPreview
+            key={`${editingPost.id}:${revision}`}
             target={{ table: "calendar_posts", id: editingPost.id, scope: { column, value } }}
             editable={!/^carousel/.test((savedPreviewContent as any)?.type || "")}
             onLoaded={(row) => { if (previewMounted.current) setSavedPreviewContent(row.story_sequence_detail); }}
@@ -50,8 +53,6 @@ export function PostContentViewerSheet({ showContentViewer, setShowContentViewer
               if (previewMounted.current) setSavedPreviewContent(receipt.row.story_sequence_detail);
             }}
           />}
-          {/^carousel/.test((editingPost?.story_sequence_detail as any)?.type || "") && <Button variant="outline" onClick={() => { setShowContentViewer(false); void handleOpenAtelier(); }}>Modifier dans l’éditeur de carrousel</Button>}
-          {isCalendarStories(editingPost?.story_sequence_detail) && <Button variant="outline" onClick={() => { setShowContentViewer(false); void handleOpenAtelier(); }}>Modifier les stories</Button>}
           {editingPost && (editingPost as any).original_content_data && (
             <RevertToOriginalButton onRevert={async () => {
               const original = (editingPost as any).original_content_data;
@@ -62,11 +63,10 @@ export function PostContentViewerSheet({ showContentViewer, setShowContentViewer
                 return;
               }
               toast.success("Version originale restaurée");
-              setShowContentViewer(false);
+              if (previewMounted.current) { setSavedPreviewContent(original); setRevision((r) => r + 1); }
             }} />
           )}
         </div>
-      </SheetContent>
-    </Sheet>
+    </section>
   );
 }
