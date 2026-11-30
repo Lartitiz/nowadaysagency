@@ -9,7 +9,7 @@
 // La légende sert de SUGGESTION à vérifier : factuelle, courte, jamais une
 // phrase adressée à l'utilisatrice.
 
-import { z } from "https://deno.land/x/zod@v3.22.4/mod.ts";
+import { z } from "npm:zod@4.6.7";
 
 /** ~2,2 Mo d'image une fois décodée : au-delà, le navigateur n'a pas allégé la photo. */
 export const DESCRIBE_IMAGE_MAX_CHARS = 3_000_000;
@@ -17,7 +17,7 @@ export const CAPTION_MAX = 120;
 
 export const DescribeImageSchema = z.object({
   mode: z.literal("describe_image"),
-  workspace_id: z.string().uuid().optional(),
+  workspace_id: z.guid().optional(),
   image: z.object({
     base64: z.string().min(100).max(DESCRIBE_IMAGE_MAX_CHARS),
     mimeType: z.string().max(40).optional(),

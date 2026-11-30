@@ -38,7 +38,7 @@
  */
 
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
-import { z } from "https://deno.land/x/zod@v3.22.4/mod.ts";
+import { z } from "npm:zod@4.6.7";
 import { runPipeline } from "../_shared/request-pipeline.ts";
 import { callAnthropic, AnthropicError, HAIKU_MODEL } from "../_shared/anthropic.ts";
 import { getUserContext } from "../_shared/user-context.ts";
@@ -49,25 +49,25 @@ const BodySchema = z.discriminatedUnion("mode", [
   DescribeImageSchema,
   z.object({
     mode: z.literal("describe"),
-    photo_id: z.string().uuid(),
-    workspace_id: z.string().uuid().optional(),
+    photo_id: z.guid(),
+    workspace_id: z.guid().optional(),
   }),
   z.object({
     mode: z.literal("shoot_ideas"),
-    workspace_id: z.string().uuid().optional(),
+    workspace_id: z.guid().optional(),
   }),
   z.object({
     mode: z.literal("classify_missing"),
-    workspace_id: z.string().uuid().optional(),
+    workspace_id: z.guid().optional(),
   }),
   z.object({
     mode: z.literal("portrait_ambiances"),
-    workspace_id: z.string().uuid().optional(),
+    workspace_id: z.guid().optional(),
     regenerate: z.boolean().optional(),
   }),
   z.object({
     mode: z.literal("pick_stock"),
-    workspace_id: z.string().uuid().optional(),
+    workspace_id: z.guid().optional(),
     directive: z.string().min(3).max(400),
     candidates: z
       .array(
