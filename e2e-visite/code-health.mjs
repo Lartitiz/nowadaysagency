@@ -19,6 +19,10 @@
 // avec node_modules installé). Le fichier de référence vit HORS du worktree :
 // ~/.nowadays-visite/code-health-baseline.json (surchargeable via
 // NOWADAYS_CODE_HEALTH_STORE, utile pour tester sans toucher la vraie référence).
+//
+// Une référence ne monte jamais toute seule (code-health-reference.mjs) : une
+// ligne 🔴 le reste chaque lundi jusqu'à correction. `--accepte` (à la main,
+// jamais dans la routine) prend la mesure du jour comme nouvelle référence.
 
 import { execFile } from "node:child_process";
 import { readFileSync, writeFileSync, existsSync, mkdirSync } from "node:fs";
@@ -26,10 +30,13 @@ import { homedir } from "node:os";
 import { dirname, join } from "node:path";
 import { promisify } from "node:util";
 import { analyser as analyserMigrations, lireDepot as lireMigrations, rapport as rapportMigrations } from "./migrations-non-appliquees.mjs";
+import { depsEmpire, duplicationEmpire, prochaineReference } from "./code-health-reference.mjs";
 import { analyser as analyserZodEdges, lireDepot as lireZodEdges, rapport as rapportZodEdges } from "./zod-edges.mjs";
 
 const execFileAsync = promisify(execFile);
 const REPO_ROOT = process.cwd();
+const ACCEPTE = process.argv.includes("--accepte");
+const RESTE_ROUGE = "   (la référence ne bouge pas : cette ligne reste 🔴 chaque lundi tant que ce n'est pas corrigé, ou accepté avec --accepte)";
 const STORE_PATH =
   process.env.NOWADAYS_CODE_HEALTH_STORE ||
   join(homedir(), ".nowadays-visite", "code-health-baseline.json");
@@ -117,12 +124,13 @@ function printDeps(deps, baseline) {
   );
   if (prev === undefined || prev === null) {
     console.log("   (1re mesure — sert de référence, rien à comparer)");
-  } else if (deltaCrit > 0 || deltaHigh > 0) {
-    console.log(`   🔴 NOUVEAU vs dernière mesure : ${deltaCrit > 0 ? `+${deltaCrit} critique(s) ` : ""}${deltaHigh > 0 ? `+${deltaHigh} haute(s)` : ""}`);
+  } else if (depsEmpire(counts, prev)) {
+    console.log(`   🔴 NOUVEAU vs référence : ${deltaCrit > 0 ? `+${deltaCrit} critique(s) ` : ""}${deltaHigh > 0 ? `+${deltaHigh} haute(s)` : ""}`);
+    console.log(RESTE_ROUGE);
   } else if (deltaCrit < 0 || deltaHigh < 0) {
-    console.log(`   ✅ amélioration vs dernière mesure (${deltaCrit} critique(s), ${deltaHigh} haute(s))`);
+    console.log(`   ✅ amélioration vs référence (${deltaCrit} critique(s), ${deltaHigh} haute(s))`);
   } else {
-    console.log("   = stable vs dernière mesure, rien de neuf");
+    console.log("   = stable vs référence, rien de neuf");
   }
   if (criticalOrHigh.length) {
     console.log("   Détail critique/haute :");
@@ -229,12 +237,13 @@ function printJscpd(dup, baseline) {
     console.log("   (1re mesure — sert de référence, rien à comparer)");
   } else {
     const delta = dup.percentage - prevPct;
-    if (delta > 0.5) {
-      console.log(`   🔴 en hausse de ${delta.toFixed(2)} points vs dernière mesure`);
+    if (duplicationEmpire(dup.percentage, prevPct)) {
+      console.log(`   🔴 en hausse de ${delta.toFixed(2)} points vs référence (point le plus bas gardé : ${prevPct.toFixed(2)}%)`);
+      console.log(RESTE_ROUGE);
     } else if (delta < -0.5) {
-      console.log(`   ✅ en baisse de ${Math.abs(delta).toFixed(2)} points vs dernière mesure`);
+      console.log(`   ✅ en baisse de ${Math.abs(delta).toFixed(2)} points vs référence`);
     } else {
-      console.log("   ≈ stable vs dernière mesure");
+      console.log("   ≈ stable vs référence");
     }
   }
   if (dup.top.length) {
@@ -294,9 +303,9 @@ async function main() {
   }
 
   const warn =
-    (deps && baseline?.deps?.counts && (deps.counts.critical > baseline.deps.counts.critical || deps.counts.high > baseline.deps.counts.high)) ||
+    (deps && depsEmpire(deps.counts, baseline?.deps?.counts)) ||
     (knip?.ok && knip.newIssues > 0) ||
-    (dup && baseline?.duplication?.percentage != null && dup.percentage - baseline.duplication.percentage > 0.5) ||
+    (dup && duplicationEmpire(dup.percentage, baseline?.duplication?.percentage)) ||
     migrations?.verdict === "WARN" ||
     zodEdges?.verdict === "WARN";
 
@@ -310,13 +319,8 @@ async function main() {
   }
   console.log(`\nVERDICT: ${verdict}`);
 
-  saveBaseline({
-    updatedAt: new Date().toISOString(),
-    deps: deps ? { counts: deps.counts } : baseline?.deps,
-    knip: knip?.ok ? { newIssues: knip.newIssues } : baseline?.knip,
-    duplication: dup ? { percentage: dup.percentage } : baseline?.duplication,
-    zodEdges: zodEdges ? zodEdges.mesure : baseline?.zodEdges,
-  });
+  if (ACCEPTE) console.log("✍️ --accepte : la mesure du jour devient la référence (dépendances, duplication, zod).");
+  saveBaseline(prochaineReference(baseline, { deps, knip, dup, zodEdges }, { accepte: ACCEPTE }));
 
   process.exit(0);
 }
