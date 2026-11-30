@@ -116,7 +116,9 @@ export function IdeaCover({ cover, fallback }: { cover: IdeaCoverData | null; fa
 /** « Page » d'un contenu sans visuel : le format, puis le début du texte. */
 export function TextCover({ label, text }: { label: string; text?: string }) {
   return (
-    <div className="absolute inset-0 flex flex-col gap-2.5 bg-rose-pale p-4">
+    // Place gardée en haut pour l'étiquette de la carte (« ✓ Créé », « Pas terminé »…),
+    // posée sur chaque contenu depuis la liste unique du 30/11/2026.
+    <div className="absolute inset-0 flex flex-col gap-2.5 bg-rose-pale p-4 pt-11">
       <span className="text-2xs font-semibold uppercase tracking-wider text-primary-text">{label}</span>
       {text
         ? <p className="font-display text-[15px] leading-snug text-foreground line-clamp-[9] break-words">{text}</p>
