@@ -60,8 +60,10 @@ export function calendarPlacementLabel(formattedDate: string): string {
   return `prévu au calendrier le ${formattedDate}`;
 }
 
-/** Libellé lisible d'un format technique (`story_serie` → « Série de stories »). */
-export function formatLabel(format: string | null | undefined): string {
+/** Libellé lisible d'un format technique (`story_serie` → « Série de stories »).
+ * Avec le canal de l'idée : une vidéo gardée pour LinkedIn se dit « Vidéo », jamais « Reel ». */
+export function formatLabel(format: string | null | undefined, canal?: string | null): string {
+  if ((format || "").toLowerCase() === "reel" && canal === "linkedin") return "Vidéo";
   switch ((format || "").toLowerCase()) {
     case "post":
     case "post_photo":

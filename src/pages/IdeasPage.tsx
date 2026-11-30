@@ -95,7 +95,7 @@ interface SavedBrief {
 /** « Série de stories · Instagram · idée du diagnostic » */
 function metaLine(idea: SavedIdea): string {
   const canal = CANAL_OPTIONS.find((c) => c.id === (idea.canal || "instagram"))?.label || "Instagram";
-  const parts = [formatLabel(idea.format), canal];
+  const parts = [formatLabel(idea.format, idea.canal), canal];
   const src = sourceLabel(idea.source_module, idea.format);
   if (src) parts.push(src);
   return parts.join(" · ");
@@ -421,13 +421,13 @@ function IdeasInWorkspace() {
     return (
       <li key={idea.id} className="group relative flex min-w-0 flex-col animate-fade-in" style={{ animationDelay: `${Math.min(idx, 10) * 0.04}s` }}>
         <button onClick={() => openDetail(idea)} disabled={openingId === idea.id} tabIndex={-1} aria-hidden="true" className="relative block w-full rounded-xl text-left transition-shadow group-hover:shadow-md disabled:cursor-wait">
-          <IdeaCover cover={readCover(idea.cover)} fallback={<TextCover label={formatLabel(idea.format)} text={creerDraft ? cleanTitle(idea.titre) : preview.text || preview.title} />} />
+          <IdeaCover cover={readCover(idea.cover)} fallback={<TextCover label={formatLabel(idea.format, idea.canal)} text={creerDraft ? cleanTitle(idea.titre) : preview.text || preview.title} />} />
           {coverBadge(badge)}
         </button>
         <h3 className="mt-2 font-body text-sm font-bold leading-snug text-foreground" title={cleanTitle(idea.titre)}>
           <button onClick={() => openDetail(idea)} disabled={openingId === idea.id} aria-busy={openingId === idea.id} className="block w-full text-left disabled:cursor-wait"><span className="line-clamp-2 break-words hover:underline">{cleanTitle(idea.titre)}</span></button>
         </h3>
-        <p className="mt-0.5 text-xs text-muted-foreground line-clamp-2">{[formatLabel(idea.format), canalLabel(idea), activityDateLabel(idea.updated_at || idea.created_at)].filter(Boolean).join(" · ")}</p>
+        <p className="mt-0.5 text-xs text-muted-foreground line-clamp-2">{[formatLabel(idea.format, idea.canal), canalLabel(idea), activityDateLabel(idea.updated_at || idea.created_at)].filter(Boolean).join(" · ")}</p>
         <div className="mt-2 flex items-center gap-1" onClick={(e) => e.stopPropagation()}>
           {primaryAction(idea)}
           {deleteButton(idea)}
