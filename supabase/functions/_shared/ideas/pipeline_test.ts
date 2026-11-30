@@ -176,4 +176,5 @@ Deno.test("ideas speak to her in « tu » and never state the fact they ask her 
   assert(IDEA_EDITORIAL_RULES.includes("À QUI TU ÉCRIS"));
   assert(IDEA_EDITORIAL_RULES.includes("Jamais son prénom"));
   assert(IDEA_EDITORIAL_RULES.includes("hypothèse à confirmer"));
+  assert(IDEA_EDITORIAL_RULES.includes("même si sa marque vouvoie son public"));
 });
