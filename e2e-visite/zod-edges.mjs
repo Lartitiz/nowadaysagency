@@ -127,6 +127,8 @@ export function rapport(res, precedent) {
     // Quand ça empire, on GARDE l'ancienne référence : sinon l'alerte ne sonnait
     // qu'un seul lundi (le 30/11/2026, la référence était déjà montée de 49 à 51).
     mesure: empire ? precedent : { fichiersVulnerables: res.fichiersVulnerables, versionsVulnerables },
+    // Mesure du jour telle quelle, pour `code-health.mjs --accepte`.
+    mesureReelle: { fichiersVulnerables: res.fichiersVulnerables, versionsVulnerables },
   };
 }
 
