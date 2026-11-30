@@ -17,7 +17,7 @@ export interface IdeaStateInput {
   has_content?: boolean;
 }
 
-const CREATED_STATUSES = new Set(["planned", "published"]);
+
 const IN_PROGRESS_STATUSES = new Set(["drafting", "ready"]);
 
 function hasContent(idea: IdeaStateInput): boolean {
@@ -33,7 +33,11 @@ function hasContent(idea: IdeaStateInput): boolean {
 
 export function getIdeaState(idea: IdeaStateInput): IdeaState {
   if (idea.calendar_post_id) return "created";
-  if (idea.status && CREATED_STATUSES.has(idea.status)) return "created";
+  // « planned » sans contenu au calendrier : le contenu a été supprimé du
+  // calendrier (la base remet calendar_post_id à vide mais garde le statut).
+  // L'idée n'est plus au calendrier (30/11/2026 : « Au calendrier le 9 déc. »
+  // sur une case vide). Elle redevient commencée ou à développer.
+  if (idea.status === "published") return "created";
   if (idea.status && IN_PROGRESS_STATUSES.has(idea.status)) return "in_progress";
   // Une actu sauvegardée (newsjacking) porte l'article dans content_data :
   // ce n'est pas un brouillon, c'est un point de départ → « À faire ».

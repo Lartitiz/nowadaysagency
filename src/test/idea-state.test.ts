@@ -33,11 +33,18 @@ describe("getIdeaState — trois états lisibles", () => {
   });
 
   it("les anciens statuts restent compris", () => {
-    expect(getIdeaState({ status: "planned" })).toBe("created");
     expect(getIdeaState({ status: "published" })).toBe("created");
     expect(getIdeaState({ status: "drafting" })).toBe("in_progress");
     expect(getIdeaState({ status: "ready", content_draft: "texte" })).toBe("in_progress");
     expect(getIdeaState({ status: "idea" })).toBe("todo");
+  });
+});
+
+describe("contenu supprimé du calendrier (30/11/2026)", () => {
+  it("« planned » sans lien vers le calendrier n'est plus « au calendrier »", () => {
+    expect(getIdeaState({ status: "planned" })).toBe("todo");
+    expect(getIdeaState({ status: "planned", has_content: true })).toBe("in_progress");
+    expect(getIdeaState({ status: "planned", calendar_post_id: "abc" })).toBe("created");
   });
 });
 

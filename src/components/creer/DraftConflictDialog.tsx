@@ -1,3 +1,4 @@
+import { titleFromText } from "@/lib/idea-title";
 import { useEffect, useRef, useState } from "react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
@@ -102,7 +103,7 @@ export default function DraftConflictDialog({ open, draft, newSubject, resuming 
     const payload: any = {
       user_id: user.id,
       workspace_id: workspaceId && workspaceId !== user.id ? workspaceId : undefined,
-      titre: `📝 ${draftTitle.slice(0, 120)}`,
+      titre: `📝 ${titleFromText(draftTitle)}`,
       angle: "brouillon",
       format: draft.selectedFormat || "post",
       canal,

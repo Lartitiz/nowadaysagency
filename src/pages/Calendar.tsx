@@ -1,3 +1,4 @@
+import { repairCutTitle } from "@/lib/idea-title";
 import { planSavedIdea, moveCalendarPost } from '@/lib/idea-calendar-persistence';
 import { loadFullIdea, needsFullIdea } from '@/lib/saved-idea-summaries';
 import { calendarSaveError } from '@/lib/calendar-persistence';
@@ -28,7 +29,6 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { CalendarShareDialog } from "@/components/calendar/CalendarShareDialog";
-
 import CalendarCoachingDialog from "@/components/calendar/CalendarCoachingDialog";
 import { CANAL_FILTERS, STATUS_LABELS, type CalendarPost } from "@/lib/calendar-constants";
 import { CalendarGrid, type NearestOutsidePost } from "@/components/calendar/CalendarGrid";
@@ -372,7 +372,7 @@ function CalendarInWorkspace() {
     const { data, error } = await query.gte("date", startDate).lte("date", endDate).order("date");
     if (!mounted.current || started !== postsRequest.current) return;
     if (error) throw error;
-    setPosts((data || []) as CalendarPost[]);
+    setPosts(((data || []) as CalendarPost[]).map((p) => ({ ...p, theme: repairCutTitle(p.theme) })));
     } catch {
       if (mounted.current && started === postsRequest.current) setPostsError(true);
     } finally {
