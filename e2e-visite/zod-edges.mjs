@@ -18,6 +18,13 @@ import { pathToFileURL } from "node:url";
 
 export const SEUIL = "4.6.6";
 
+// Nombre de fichiers encore sur un zod vulnérable, accepté par Laetitia (49 le
+// 26/10/2026, 48 depuis le 30/11/2026). Le test src/test/zod-edges.test.ts refuse
+// en CI tout dépassement : un fichier neuf qui recopie le vieil import est arrêté
+// dès la demande de fusion, sans attendre le bilan du lundi. À BAISSER quand des
+// fichiers passent en `npm:zod@4.6.7` ; ne jamais le monter sans son accord.
+export const PLAFOND_ACCEPTE = 48;
+
 // deno.land/x/zod@v3.22.4, npm:zod@^4.6.7, esm.sh/zod@3.23.8, jsr:@zod/zod@4.1.0
 const MOTIFS = [
   /deno\.land\/x\/zod@v?([0-9][^/"'\s]*)/g,
@@ -105,7 +112,8 @@ export function rapport(res, precedent) {
       const delta = res.fichiersVulnerables - (precedent.fichiersVulnerables ?? 0);
       if (delta > 0 || nouvelles.length) {
         empire = true;
-        lignes.push(`   🔴 NOUVEAU vs dernière mesure : ${delta > 0 ? `+${delta} fichier(s) vulnérable(s) ` : ""}${nouvelles.length ? `nouvelle(s) version(s) : ${nouvelles.join(", ")}` : ""}`.trimEnd());
+        lignes.push(`   🔴 NOUVEAU vs référence acceptée : ${delta > 0 ? `+${delta} fichier(s) vulnérable(s) ` : ""}${nouvelles.length ? `nouvelle(s) version(s) : ${nouvelles.join(", ")}` : ""}`.trimEnd());
+        lignes.push("   (la référence ne bouge pas : cette ligne reste 🔴 chaque lundi tant que ce n'est pas corrigé)");
       } else if (delta < 0) {
         lignes.push(`   ✅ amélioration vs dernière mesure (${delta} fichier(s))`);
       } else {
@@ -116,7 +124,9 @@ export function rapport(res, precedent) {
   return {
     lignes,
     verdict: empire ? "WARN" : "OK",
-    mesure: { fichiersVulnerables: res.fichiersVulnerables, versionsVulnerables },
+    // Quand ça empire, on GARDE l'ancienne référence : sinon l'alerte ne sonnait
+    // qu'un seul lundi (le 30/11/2026, la référence était déjà montée de 49 à 51).
+    mesure: empire ? precedent : { fichiersVulnerables: res.fichiersVulnerables, versionsVulnerables },
   };
 }
 
