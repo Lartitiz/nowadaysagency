@@ -106,7 +106,9 @@ export function PostActionsFooter({ canSchedule, publishStatus, scheduledAt, han
         </div>
       )}
 
-      <div className="flex items-center gap-3">
+      {/* Au doigt, « Publier ce post » passe sur sa propre ligne, en pleine largeur : à 390 px
+          il débordait à droite et l'indicateur passait sous « Supprimer » (vu le 30/11/2026). */}
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
         {/* Indicateur d'auto-save (remplace le bouton Enregistrer) */}
         <span className={cn("text-2xs flex items-center gap-1 min-w-0", autoSaveState === "error" ? "text-destructive" : "text-muted-foreground")}>
           {autoSaveState === "saving" ? (<><Loader2 className="h-3 w-3 animate-spin shrink-0" /> Enregistrement…</>)
@@ -140,10 +142,10 @@ export function PostActionsFooter({ canSchedule, publishStatus, scheduledAt, han
         {/* Un seul bouton d'action principal, masqué quand le menu serait vide
             (post déjà publié ou non publiable, sans « Remettre dans mes idées »). */}
         {(canPublishActions || (editingPost && onUnplan)) && (
-        <div className={effectiveId ? "" : "ml-auto"}>
+        <div className={cn(effectiveId ? "" : "ml-auto", "max-sm:basis-full")}>
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <Button disabled={!theme.trim()} className="rounded-pill bg-primary text-primary-foreground hover:bg-primary/90">
+              <Button disabled={!theme.trim()} className="max-sm:w-full rounded-pill bg-primary text-primary-foreground hover:bg-primary/90">
                 {(publishingInstagram || publishingLinkedIn) && <Loader2 className="h-4 w-4 animate-spin mr-1.5" />}
                 {canPublishActions ? "Publier ce post" : "Gérer ce post"}
                 <ChevronDown className="h-4 w-4 ml-1" />
