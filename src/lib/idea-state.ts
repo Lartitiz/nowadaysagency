@@ -139,10 +139,10 @@ export function canalAfterFormatChange(idea: { format?: string | null; canal?: s
   return idea.canal === "linkedin" && (nextFormat === "carousel" || nextFormat === "reel") ? "linkedin" : "instagram";
 }
 
-/** Familles de format du tri de « Mes idées » (Reel / Carrousel / …). */
+/** Familles de format du tri de « Mes idées » (Vidéo / Carrousel / …). « Vidéo » range les reels Instagram et les vidéos LinkedIn. */
 export const FORMAT_FAMILIES: { id: string; label: string }[] = [
   { id: "carousel", label: "Carrousel" },
-  { id: "reel", label: "Reel" },
+  { id: "reel", label: "Vidéo" },
   { id: "post", label: "Post" },
   { id: "stories", label: "Stories" },
   { id: "newsletter", label: "Newsletter" },
