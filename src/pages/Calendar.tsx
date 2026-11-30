@@ -1,3 +1,4 @@
+import { repairCutTitle } from "@/lib/idea-title";
 import { planSavedIdea, moveCalendarPost } from '@/lib/idea-calendar-persistence';
 import { loadFullIdea, needsFullIdea } from '@/lib/saved-idea-summaries';
 import { calendarSaveError } from '@/lib/calendar-persistence';
@@ -372,7 +373,7 @@ function CalendarInWorkspace() {
     const { data, error } = await query.gte("date", startDate).lte("date", endDate).order("date");
     if (!mounted.current || started !== postsRequest.current) return;
     if (error) throw error;
-    setPosts((data || []) as CalendarPost[]);
+    setPosts(((data || []) as CalendarPost[]).map((p) => ({ ...p, theme: repairCutTitle(p.theme) })));
     } catch {
       if (mounted.current && started === postsRequest.current) setPostsError(true);
     } finally {

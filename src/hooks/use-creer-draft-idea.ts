@@ -1,3 +1,4 @@
+import { titleFromText } from "@/lib/idea-title";
 import { useEffect, useRef } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { loadFlowState, saveFlowState } from "@/hooks/use-flow-persistence";
@@ -67,7 +68,7 @@ export async function writeCreerDraft({ userId, workspaceId, flowState, photos, 
   const contentType = mapFormatToContentType(selectedFormat);
   const format = selectedFormat === "carousel" ? "carousel" : contentType === "story" ? "story_serie" : selectedFormat || "post";
   const canal = deriveCanalFromState(flow as any) || (flow.forcedChannel as string) || "instagram";
-  const title = String(flow.ideaText || flow.photoSubject || "").trim().slice(0, 120) || "Contenu en cours";
+  const title = titleFromText(String(flow.ideaText || flow.photoSubject || "")) || "Contenu en cours";
   if (ideaId) {
     // Fiche existante (idée de départ ou brouillon déjà rangé) : jamais un contenu écrit écrasé.
     const { data, error } = await supabase.from("saved_ideas").select("content_data, format").eq("id", ideaId).maybeSingle();

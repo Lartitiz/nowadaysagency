@@ -1,3 +1,4 @@
+import { repairCutTitle } from '@/lib/idea-title';
 import { supabase } from '@/integrations/supabase/client';
 
 // Le panneau « Mes idées à placer » n'affiche qu'un titre, un format et un
@@ -45,7 +46,7 @@ function scoped(columns: string, { column, value }: Scope, signal?: AbortSignal)
 export async function readIdeaSummaries(scope: Scope, columns = IDEA_SUMMARY_COLUMNS, signal?: AbortSignal): Promise<{ data: IdeaSummaryRow[] | null; error: unknown }> {
   const { data, error } = await scoped(columns, scope, signal).order('created_at', { ascending: false });
   if (error) return { data: null, error };
-  return { data: (data || []).map((row: IdeaSummaryRow) => ({ ...row, has_content: !!row.has_content })), error: null };
+  return { data: (data || []).map((row: IdeaSummaryRow) => ({ ...row, titre: repairCutTitle(row.titre), has_content: !!row.has_content })), error: null };
 }
 
 /** Lit une idée complète (contenu compris) juste avant de l'ouvrir ou de la placer. */
@@ -53,7 +54,7 @@ export async function loadFullIdea<T extends { id: string }>(idea: T): Promise<T
   const { data, error } = await (supabase.from('saved_ideas') as any).select('*').eq('id', idea.id).maybeSingle();
   if (error) throw error;
   if (!data) throw new Error('Cette idée n’existe plus. Rafraîchis la liste.');
-  return { ...idea, ...data };
+  return { ...idea, ...data, titre: repairCutTitle(data.titre) };
 }
 
 /** Une idée de la liste légère n'a pas encore son contenu. */
