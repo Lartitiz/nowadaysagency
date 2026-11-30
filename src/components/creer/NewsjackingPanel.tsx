@@ -15,7 +15,8 @@ import { useAuth } from "@/contexts/AuthContext";
 import { dateActu } from "./newsjacking-date";
 import { ecrireListeActus, lireListeActus } from "./newsjacking-session";
 
-import { type ActuAngle, type Actu, type NewsjackingPanelProps, type AnglesState, VEHICULE_CONFIG, AXE_CONFIG, PONT_CONFIG, PRECOMPUTE_COUNT, VIBES, MAX_VIBES, MAX_INTENT_CHARS, stripCitations, EN_DIRECT_VIDE, suivreRecherche } from "./newsjacking-config";
+import ChercherSecteurBouton from "./ChercherSecteurBouton";
+import { contexteActu, type ActuAngle, type Actu, type NewsjackingPanelProps, type AnglesState, VEHICULE_CONFIG, AXE_CONFIG, PONT_CONFIG, PRECOMPUTE_COUNT, VIBES, MAX_VIBES, MAX_INTENT_CHARS, stripCitations, EN_DIRECT_VIDE, suivreRecherche } from "./newsjacking-config";
 
 export default function NewsjackingPanel({ onSelect, onClose, workspaceId }: NewsjackingPanelProps) {
   const { user } = useAuth();
@@ -462,10 +463,7 @@ export default function NewsjackingPanel({ onSelect, onClose, workspaceId }: New
   };
 
   const handleSelectAngle = (actu: Actu, angle: ActuAngle) => {
-    const faitsBloc = actu.faits_cles && actu.faits_cles.length > 0
-      ? `\n\nFAITS DE L'ARTICLE (à exploiter, ne rien inventer d'autre) :\n${actu.faits_cles.map(f => `- ${f}`).join("\n")}`
-      : "";
-    const context = `ACTUALITÉ : ${actu.titre}\nSource : ${actu.source}\nRésumé : ${actu.resume}\nPertinence : ${actu.pertinence}${faitsBloc}\n\nANGLE CHOISI :\nVéhicule : ${angle.vehicule}\nHook : ${angle.hook}\nDéveloppement : ${angle.description}\nFormat suggéré : ${angle.format_suggere}`;
+    const context = contexteActu(actu, angle);
     onSelect({
       subject: angle.hook,
       context,
@@ -766,6 +764,7 @@ L'IA cherche les actus de la semaine dont tout le monde parle et te montre comme
                   ? "Tu as masqué toutes les actus."
                   : `Aucune actu ${filter === "globale" ? "grand public" : "de ton secteur"} à afficher.`}
               </p>
+              {filter === "niche" && hidden.size < actus.length && <ChercherSecteurBouton workspaceId={workspaceId} actus={actus} seenUrlsRef={seenUrlsRef} onAjout={(liste, premier) => { setActus(liste); liste.slice(premier, premier + PRECOMPUTE_COUNT).forEach((a, i) => setTimeout(() => fetchPrimaryAngle(premier + i, a), i * 600)); }} />}
               <Button variant="ghost" size="sm" onClick={() => { setFilter("all"); setHidden(new Set()); }}>
                 Tout réafficher
               </Button>

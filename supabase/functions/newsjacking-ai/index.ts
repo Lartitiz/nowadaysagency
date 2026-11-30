@@ -22,8 +22,8 @@ const UNIVERSE_TOOL: AnthropicTool = {
     required: ["univers_emotionnel", "moments_de_vie_cible", "valeurs_combat", "themes_lifestyle"],
   },
 };
-import { fetchHotNews, evergreenPatternsForMode, pageSansArticle, type PerplexityActu } from "../_shared/perplexity.ts";
-import { actusDeSecours, completerAvecChaudes, ecarterHorsActu, famillesDe, garderActusFraiches, garderActusSourcees, normaliserActus, pagesTrouvees, unParEvenement } from "./sources.ts";
+import { fetchHotNews, fetchSectorNews, evergreenPatternsForMode, pageSansArticle, type PerplexityActu } from "../_shared/perplexity.ts";
+import { actusDeSecours, completerAvecChaudes, garantirSecteur, ecarterHorsActu, famillesDe, garderActusFraiches, garderActusSourcees, normaliserActus, pagesTrouvees, unParEvenement } from "./sources.ts";
 import { tutoyerPertinences } from "./pertinence-tu.ts";
 import { axesAuHasard, axesDuMoment, construireConsigne } from "./consigne.ts";
 import { actusCompletes, lireFluxRecherche, texteDesBlocs, type SuiviFlux } from "./flux.ts";
@@ -219,6 +219,7 @@ async function chercher(req: Request, body: Record<string, unknown>, corsHeaders
 
     const workspace_id = typeof body?.workspace_id === "string" && body.workspace_id ? body.workspace_id : undefined;
     const forceMacroFromClient: boolean = body?.force_macro === true;
+    const secteurSeul: boolean = body?.secteur_seul === true; // bouton « Chercher dans mon secteur » (30/11/2026)
     const rawIntent = (body?.intent || {}) as { vibes?: unknown; custom?: unknown };
     const intentVibes: string[] = Array.isArray(rawIntent.vibes)
       ? rawIntent.vibes.filter((v: unknown) => typeof v === "string").slice(0, 3)
@@ -348,8 +349,11 @@ async function chercher(req: Request, body: Record<string, unknown>, corsHeaders
     const scoopMode = intentVibesValid.includes("scoop");
 
     let hotNews: PerplexityActu[] = [];
+    let sectorNews: PerplexityActu[] = [];
     const PERPLEXITY_API_KEY = Deno.env.get("PERPLEXITY_API_KEY");
-    if (PERPLEXITY_API_KEY) {
+    if (PERPLEXITY_API_KEY && secteurSeul) {
+      sectorNews = await fetchSectorNews({ secteur: activityRaw, excludedUrls, apiKey: PERPLEXITY_API_KEY, attenteMs: 30_000 });
+    } else if (PERPLEXITY_API_KEY) {
       try {
         const customWords = intentCustom
           ? intentCustom.split(/\s+/).filter((w) => w.length > 2).slice(0, 6).join(" ")
@@ -368,8 +372,10 @@ async function chercher(req: Request, body: Record<string, unknown>, corsHeaders
             apiKey: PERPLEXITY_API_KEY,
             signal: ppxController.signal,
             mode: scoopMode ? "scoop" : "default",
+            secteur: macroMode ? "" : activityRaw,
           });
           hotNews = ppxResult.actus.slice(0, scoopMode ? 6 : 5);
+          sectorNews = ppxResult.secteur || [];
           console.log(`Perplexity (${scoopMode ? "scoop" : macroMode ? "macro" : "niche"}): ${hotNews.length} actu(s) chaude(s) récupérée(s)`);
           if (scoopMode && hotNews.length === 0) {
             console.log("[scoop] sourcing vide après 2 tentatives — fallback Claude web search");
@@ -412,7 +418,7 @@ async function chercher(req: Request, body: Record<string, unknown>, corsHeaders
       pickedAxes = axesAuHasard(AXES);
     }
 
-    const consigne = construireConsigne({ brandingContext, universe, nicheLabel, cibleRaw, combatCause, activityRaw, monthLabel, hotNews, intentVibeLabels, intentCustom, macroMode, scoopMode, pickedAxes, nicheQueries, excludedUrls });
+    const consigne = construireConsigne({ brandingContext, universe, nicheLabel, cibleRaw, combatCause, activityRaw, monthLabel, hotNews, intentVibeLabels, intentCustom, macroMode, scoopMode, pickedAxes, nicheQueries, excludedUrls, sectorNews, secteurSeul });
 
     const controller = new AbortController();
     const remainingBudget = Math.max(60_000, 170_000 - (Date.now() - t0));
@@ -606,7 +612,7 @@ async function chercher(req: Request, body: Record<string, unknown>, corsHeaders
     // Filet : liste vide (tous modes), ou moins de 5 actus sans demande précise
     // (29/11/2026) → les actus chaudes de Perplexity que le modèle n'a pas
     // reprises la complètent, avec une piste de réaction (completerAvecChaudes).
-    if (parsed.actus.length < (intentCustom ? 1 : 5) && hotNews.length > 0) {
+    if (parsed.actus.length < (intentCustom || secteurSeul ? 1 : 5) && hotNews.length > 0) {
       const secours = completerAvecChaudes(parsed.actus, actusDeSecours(hotNews, (t) => evergreenList.some((rx) => rx.test(t)), excludedUrls, stripCitations), 5, (u) => pageSansArticle(u, true));
       if (secours.length > parsed.actus.length) {
         console.log(`[newsjacking] filet : ${parsed.actus.length} → ${secours.length} avec les actus pré-sourcées`);
@@ -615,6 +621,7 @@ async function chercher(req: Request, body: Record<string, unknown>, corsHeaders
       }
     }
 
+    parsed.actus = garantirSecteur(parsed.actus, sectorNews, secteurSeul ? 5 : 1, stripCitations);
     if (parsed.actus.length === 0) parsed.message = parsed.message || "Pas d'actu avec une source vérifiable cette fois. Réessaie, ou colle le lien d'un article.";
     else await tutoyerPertinences(parsed); // « 💡 » au tu (QA 12/11/2026, pertinence-tu.ts)
 

@@ -61,7 +61,7 @@ import CreerStepIdea from "@/components/creer/CreerStepIdea";
 const CreerStepFormat = lazy(() => import("@/components/creer/CreerStepFormat"));
 import { useTakenStory, storyStillApplies, storyContextForQuestions, withStoryAnswers } from "@/features/creer/story/use-taken-story";
 const CreerStepQuestions = lazy(() => import("@/components/creer/CreerStepQuestions"));
-import { NEWSJACKING_FIELD_QUESTION } from "@/lib/field-question";
+import { newsjackingFieldQuestion } from "@/lib/field-question";
 const CreerStepResult = lazy(() => import("@/components/creer/CreerStepResult"));
 import type { CarouselColors } from "@/components/creer/formatRenderers/CarouselPhotoResult";
 import { SaveToIdeasDialog } from "@/components/SaveToIdeasDialog";
@@ -1675,7 +1675,7 @@ function CreerWorkspace() {
                 onAnswersChange={setAnswers}
                 autoFirstContent={autoFlow}
                 allowNarrative={selectedFormat === "carousel" && (carouselSubMode === "photo" || carouselSubMode === "mix")}
-                fieldQuestion={newsjackingContext ? NEWSJACKING_FIELD_QUESTION : undefined}
+                fieldQuestion={newsjackingContext ? newsjackingFieldQuestion(newsjackingContext) : undefined}
               />
             )}
 

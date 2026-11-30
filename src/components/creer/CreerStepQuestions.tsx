@@ -177,7 +177,7 @@ export default function CreerStepQuestions({
             id="creation-field-question"
             value={fieldAnswer}
             onChange={(e) => setAnswers((prev) => ({ ...prev, [fieldQuestion]: e.target.value }))}
-            placeholder="Ex. : on me répond direct « non, je ne veux pas me montrer ». Derrière, je sens souvent la peur d'être jugée."
+            placeholder="Ce que tu en penses, ce que tu as vu ou entendu autour de toi, en une ou deux phrases."
             rows={4}
             className="resize-none"
             autoFocus

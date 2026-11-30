@@ -253,7 +253,8 @@ FORMAT DE RÉPONSE — JSON STRICT (pas de markdown)
       "vehicule": "recit_experience" | "declencheur_externe" | "constat_decale" | "montrer_plutot_quexpliquer" | "parallele_absurde",
       "hook": "La première phrase du contenu (max 20 mots)",
       "description": "En 2-3 phrases, comment relier l'actu à ton expertise, écrit en « tu » à la personne (jamais son prénom ni « elle »)",
-      "format_suggere": "post" | "carousel" | "reel" | "story" | "linkedin"
+      "format_suggere": "post" | "carousel" | "reel" | "story" | "linkedin",
+      "question": "UNE question courte posée à la personne en « tu », qui nomme CETTE actu et suit cet angle, pour récolter ce qu'elle en pense ou ce qu'elle voit chez ses clientes (160 caractères max, jamais un fait supposé sur elle)"
     }
   ]
 }
@@ -281,6 +282,7 @@ Renvoie EXACTEMENT ${expectedCount} angle${expectedCount > 1 ? "s" : ""}${expect
                 hook: { type: "string" },
                 description: { type: "string" },
                 format_suggere: { type: "string", enum: ["post", "carousel", "reel", "story", "linkedin"] },
+                question: { type: "string", description: "Une question courte à la personne, en « tu », qui nomme cette actu et suit cet angle : ce qu'elle en pense, ce qu'elle voit chez ses clientes. 160 caractères max. Jamais un fait supposé sur elle." },
               },
               required: ["vehicule", "hook", "description", "format_suggere"],
             },
@@ -334,6 +336,8 @@ Renvoie EXACTEMENT ${expectedCount} angle${expectedCount > 1 ? "s" : ""}${expect
         hook: typeof a.hook === "string" ? a.hook.trim() : "",
         description: typeof a.description === "string" ? a.description.trim() : "",
         format_suggere: ALLOWED_FORMATS.has(a.format_suggere) ? a.format_suggere : "post",
+        // Question de l'étape Précisions reliée au sujet (Loom du 30/11/2026). Facultative : l'écran a un repli.
+        ...(typeof a.question === "string" && a.question.trim().endsWith("?") ? { question: a.question.trim().slice(0, 220) } : {}),
       }))
       .filter((a: any) => a.hook && a.description);
 

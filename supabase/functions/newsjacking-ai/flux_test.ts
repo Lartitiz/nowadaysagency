@@ -5,9 +5,9 @@
 
 import { assertEquals, assertRejects } from "https://deno.land/std@0.224.0/assert/mod.ts";
 import { actusCompletes, lireFluxRecherche } from "./flux.ts";
-import { completerAvecChaudes, ecarterHorsActu, garderActusFraiches, actusDeSecours, cleEvenement, famillesDe, normaliserActus, unParEvenement } from "./sources.ts";
+import { completerAvecChaudes, garantirSecteur, ecarterHorsActu, garderActusFraiches, actusDeSecours, cleEvenement, famillesDe, normaliserActus, unParEvenement } from "./sources.ts";
 import { construireConsigne, axesAuHasard, axesDuMoment } from "./consigne.ts";
-import { melerCulture, pageDArchives, pageSansArticle } from "../_shared/perplexity.ts";
+import { pageDArchives, pageSansArticle } from "../_shared/perplexity.ts";
 
 const flux = (evenements: unknown[]) =>
   new Response(evenements.map((e) => `event: x\ndata: ${JSON.stringify(e)}\n\n`).join("")).body!;
@@ -119,12 +119,11 @@ Deno.test("unParEvenement : une seule actu par évènement, la première écrite
   assertEquals(cleEvenement("  Élections à l'école "), "elections a l ecole");
 });
 
-Deno.test("variété : la sortie culturelle est toujours cherchée, familles lues et comptées", () => {
+Deno.test("variété : 3 axes au hasard (la culture n'est plus d'office), familles lues et comptées", () => {
   const axes = axesDuMoment("novembre 2026");
   for (let i = 0; i < 20; i++) {
     const pris = axesAuHasard(axes);
     assertEquals(pris.length, 3);
-    assertEquals(pris[0].id, "objet_culturel");
     assertEquals(new Set(pris.map((a) => a.id)).size, 3);
   }
   const normales = normaliserActus([{ titre: "A", famille: "culture", evenement: "x".repeat(200) }, { titre: "B", famille: "inventée" }], (t) => t);
@@ -142,20 +141,42 @@ Deno.test("variété : la sortie culturelle est toujours cherchée, familles lue
   }
 });
 
-Deno.test("melerCulture : une sortie culturelle en 2e place, sans doublon de lien, rien si rien trouvé", () => {
-  const actus = ["a", "b", "c", "d", "e"].map((t) => ({ titre: t, resume: "R", source: "S", source_url: `https://m.fr/${t}` }));
-  const culture = [
-    { titre: "déjà là", resume: "R", source: "S", source_url: "https://M.fr/b" },
-    { titre: "film", resume: "R", source: "Télérama", source_url: "https://telerama.fr/film" },
-    { titre: "livre", resume: "R", source: "Le Monde", source_url: "https://lemonde.fr/livre" },
-    { titre: "album", resume: "R", source: "Les Inrocks", source_url: "https://lesinrocks.com/album" },
+Deno.test("garantirSecteur : une actu « Mon secteur » prend la place d'une piste, sans doublon ; rien si déjà là", () => {
+  const g = (t: string, lien = "piste") => ({ titre: t, type: "globale", lien, source_url: `https://m.fr/${t}` });
+  const actus = [{ ...g("inflation", "direct"), titre: "Inflation novembre chiffres Insee" }, g("recession", "direct"), g("hiphop"), g("petition"), g("jupiter")];
+  const secteur = [
+    { titre: "Inflation novembre chiffres publiés", resume: "R", source: "S", source_url: "https://m.fr/autre" },
+    { titre: "Meta change les règles des publicités politiques", resume: "R", source: "CB News", source_url: "https://cbnews.fr/a", date_publication: "2026-11-27" },
+    { titre: "Les agences de communication recrutent moins", resume: "R", source: "Stratégies", source_url: "https://strategies.fr/b" },
   ];
-  const meles = melerCulture(actus, culture);
-  assertEquals(meles.map((a) => a.titre), ["a", "film", "b", "c", "d", "e", "livre"]);
-  // La coupe à 5 de la fonction garde la sortie culturelle.
-  assertEquals(meles.slice(0, 5).some((a) => a.titre === "film"), true);
-  assertEquals(melerCulture(actus, []), actus);
-  assertEquals(melerCulture([], culture.slice(1, 2)).map((a) => a.titre), ["film"]);
+  const sortie = garantirSecteur(actus, secteur, 1, (t) => t);
+  assertEquals(sortie.length, 5);
+  assertEquals(sortie.filter((a) => a.type === "niche").map((a) => a.source_url), ["https://cbnews.fr/a"]);
+  assertEquals(sortie[4].type, "niche"); // la dernière piste (le film) a laissé sa place
+  assertEquals(sortie[4].pertinence.includes("ton"), true);
+  // Déjà une actu niche : rien ne change. Liste courte : on ajoute au bout.
+  assertEquals(garantirSecteur([...actus.slice(0, 4), { ...g("x"), type: "niche" }], secteur, 1, (t) => t).filter((a) => a.type === "niche").length, 1);
+  assertEquals(garantirSecteur(actus.slice(0, 2), secteur, 5, (t) => t).length, 4);
+  assertEquals(garantirSecteur(actus, [], 1, (t) => t), actus);
+});
+
+Deno.test("consigne : actus de secteur fournies, mode « Mon secteur » seul, culture seulement avec un lien", () => {
+  const base = {
+    brandingContext: "PROFIL", universe: { univers_emotionnel: [], moments_de_vie_cible: [], valeurs_combat: [], themes_lifestyle: [] },
+    nicheLabel: "communication", cibleRaw: "", combatCause: "", activityRaw: "", monthLabel: "novembre 2026", hotNews: [],
+    intentVibeLabels: [], intentCustom: "", macroMode: false, scoopMode: false, pickedAxes: axesDuMoment("novembre 2026").slice(0, 3), nicheQueries: ["q1"], excludedUrls: [],
+  };
+  const secteur = [{ titre: "Meta change les règles", resume: "R", source: "CB News", source_url: "https://cbnews.fr/a" }];
+  const avec = construireConsigne({ ...base, sectorNews: secteur });
+  for (const attendu of ["ACTUS DE SON SECTEUR CETTE SEMAINE", "https://cbnews.fr/a", "Garde 1 ou 2", "n'entre que si tu sais la relier"]) {
+    if (!avec.includes(attendu)) throw new Error(`absent : ${attendu}`);
+  }
+  if (avec.includes("Au moins 1 actu de famille")) throw new Error("la culture est encore imposée");
+  const seul = construireConsigne({ ...base, sectorNews: [], secteurSeul: true });
+  for (const attendu of ["RECHERCHE « MON SECTEUR » SEULEMENT", "TOUS de type=\"niche\"", "ne s'appliquent pas"]) {
+    if (!seul.includes(attendu)) throw new Error(`absent (secteur seul) : ${attendu}`);
+  }
+  if (construireConsigne(base).includes("SECTEUR CETTE SEMAINE")) throw new Error("bloc secteur sans actu");
 });
 
 Deno.test("liens : évènement et accueil écartés, archives gardées et signalées au modèle", () => {

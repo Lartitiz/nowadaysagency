@@ -30,14 +30,13 @@ export function axesDuMoment(monthLabel: string): AxeRecherche[] {
 }
 
 /**
- * Les 3 axes d'une recherche sans demande précise : la sortie culturelle y est
- * toujours (29/11/2026 : tirée au sort, elle manquait une fois sur deux et la
- * liste ne parlait que de mouvements sociaux), les 2 autres au hasard.
+ * Les 3 axes d'une recherche sans demande précise, au hasard. 30/11/2026 : la
+ * sortie culturelle n'y est plus d'office (posée le 29/11 pour varier les
+ * sujets, elle a sorti un film sans lien avec le métier de Laetitia) ; la
+ * variété vient de la règle des familles, et la place réservée va au secteur.
  */
 export function axesAuHasard(axes: AxeRecherche[], hasard: () => number = Math.random): AxeRecherche[] {
-  const culture = axes.filter((a) => a.id === "objet_culturel");
-  const autres = axes.filter((a) => a.id !== "objet_culturel").sort(() => hasard() - 0.5);
-  return [...culture, ...autres].slice(0, 3);
+  return [...axes].sort(() => hasard() - 0.5).slice(0, 3);
 }
 
 export interface ConsigneParams {
@@ -56,11 +55,15 @@ export interface ConsigneParams {
   pickedAxes: AxeRecherche[];
   nicheQueries: string[];
   excludedUrls: string[];
+  /** Actus du métier trouvées à part (fetchSectorNews), à relier en « niche ». */
+  sectorNews?: PerplexityActu[];
+  /** Bouton « Chercher dans mon secteur » : que des actus du métier. */
+  secteurSeul?: boolean;
 }
 
 /** Le message envoyé au modèle : consigne, sujets déjà vus, ordre de départ. */
 export function construireConsigne(p: ConsigneParams): string {
-  const { brandingContext, universe, nicheLabel, cibleRaw, combatCause, activityRaw, monthLabel, hotNews, intentVibeLabels, intentCustom, macroMode, scoopMode, pickedAxes, nicheQueries, excludedUrls } = p;
+  const { brandingContext, universe, nicheLabel, cibleRaw, combatCause, activityRaw, monthLabel, hotNews, intentVibeLabels, intentCustom, macroMode, scoopMode, pickedAxes, nicheQueries, excludedUrls, sectorNews = [], secteurSeul = false } = p;
   const universeBlock = (universe.univers_emotionnel.length || universe.moments_de_vie_cible.length)
     ? `\n══════════════════════════════════════════════
 UNIVERS DE MARQUE ÉLARGI — hiérarchisé par FORCE DE PONT
@@ -139,6 +142,22 @@ Conséquences IMPÉRATIVES pour cette requête :
   // Bloc "mode scoop" — la créatrice veut du vrai newsjacking : des actus
   // chocs/virales des derniers jours sur lesquelles elle peut rebondir
   // publiquement, pas des micro-phénomènes culturels lents.
+  // Actus du métier trouvées par une recherche à part (30/11/2026 : « Mon secteur » restait à 0).
+  const secteurBlock = sectorNews.length > 0 || secteurSeul
+    ? `\n══════════════════════════════════════════════
+${secteurSeul ? "RECHERCHE « MON SECTEUR » SEULEMENT — PRIORITÉ MAXIMALE" : "ACTUS DE SON SECTEUR CETTE SEMAINE — À GARDER"}
+══════════════════════════════════════════════
+
+${sectorNews.length > 0 ? `Ces actus de son métier ("${nicheLabel}") ont déjà été trouvées et datées :
+
+${sectorNews.map((a, i) => `  ${i + 1}. "${a.titre}"
+   → ${a.resume}
+   → Source : ${a.source}${a.source_url ? ` (${a.source_url})` : ""}${a.date_publication ? ` — ${a.date_publication}` : ""}`).join("\n\n")}
+
+Recopie titre, résumé, source et source_url tels quels pour celles que tu gardes, avec type="niche" et lien="direct" : leur pont dit ce que cette actu change pour sa cible ou pour sa façon de travailler.` : "Aucune actu de son métier n'a été trouvée à l'avance : cherche-les toi-même (recherches secteur plus bas)."}
+${secteurSeul ? `Elle a demandé UNIQUEMENT l'actu de son secteur : renvoie 3 à 5 sujets, TOUS de type="niche", aucune actu grand public. Moins de 3 actus datées du métier ? Renvoie ce que tu as, même 1.` : `Garde 1 ou 2 de ces actus dans tes 5 sujets (type="niche"), sauf si aucune ne permet un pont honnête.`}\n`
+    : "";
+
   const scoopBlock = scoopMode
     ? `\n══════════════════════════════════════════════
 MODE "ACTU CHOC À REBONDIR" — ACTIVÉ (PRIORITÉ MAXIMALE, ÉCRASE LE RESTE)
@@ -187,7 +206,7 @@ ${universeBlock}
 ${intentBlock}
 ${macroBlock}
 ${scoopBlock}
-${hotNewsBlock}══════════════════════════════════════════════
+${hotNewsBlock}${secteurBlock}══════════════════════════════════════════════
 PHILOSOPHIE — LIRE EN PREMIER
 ══════════════════════════════════════════════
 
@@ -278,7 +297,7 @@ Une liste où tout parle du même sujet ne sert à rien : la personne veut pouvo
 - UNE SEULE actu par "evenement" : garde la plus parlante pour cette personne, jette les autres (un doublon est retiré d'office après ta réponse, ta liste en sortirait raccourcie).
 - "famille" : "societe" (mouvement social, débat, justice) | "culture" (film, série, livre, album, émission, expo) | "quotidien" (argent, consommation, travail, santé, école, logement) | "medias_people" (déclaration, personnalité, phénomène viral) | "sciences_planete" (science, technologie, environnement) | "sport".
 - Jamais plus de 2 actus de la même famille. À partir de 4 actus : au moins 3 familles différentes.
-- Au moins 1 actu de famille "culture" dès que tes recherches ont remonté une sortie de moins de 3 semaines : son pont passe par ce que l'histoire raconte, ce que vit un personnage ou le débat que la sortie ouvre chez la cible.
+- Une sortie culturelle (famille "culture") n'entre que si tu sais la relier honnêtement à son métier, sa cible ou son combat (lien="direct") : ce que l'histoire raconte, ce que vit un personnage, le débat qu'elle ouvre chez la cible. Sans ce lien, laisse-la (30/11/2026 : un film sans rapport avec le métier était sorti en 2e place).
 - Si un seul évènement écrase la semaine, consacre tes recherches restantes à d'autres domaines au lieu de le décliner.
 
 ══════════════════════════════════════════════
@@ -319,7 +338,7 @@ FORMAT DE RÉPONSE — JSON STRICT (pas de markdown, pas de backticks)
 IMPORTANT : si tu reprends une actu chaude pré-sourcée (bloc plus haut), recopie son source_url tel quel.
 
 RÉPARTITION — VISE 5 sujets (6 au plus) :
-- Idéalement 4 actus "globale" (dont tout le monde parle) + 1 ou 2 actus "niche" (l'actu de la semaine dans son secteur).
+${secteurSeul ? "- RECHERCHE « MON SECTEUR » SEULEMENT : les règles ci-dessous sur les actus « globale » ne s'appliquent pas ; que des sujets \"niche\" datés, de 1 à 5.\n" : ""}- Idéalement 4 actus "globale" (dont tout le monde parle) + 1 ou 2 actus "niche" (l'actu de la semaine dans son secteur).
 - Moins de 5 sujets avec un lien direct ? Complète jusqu'à 5 avec des actus "globale" en lien="piste" (les actus chaudes pré-sourcées d'abord), tant qu'il reste des évènements différents. Au moins 2 sujets en lien="direct" quand c'est possible.
 - Jamais plus de sujets "niche" que de sujets "globale". Zéro sujet niche est acceptable. Un sujet niche sans adresse d'article ne compte pas dans tes 5.
 - Minimum : 3 sujets au total, dont au moins 2 "globale".
