@@ -53,3 +53,13 @@ it('opening a structured idea without text does not save an empty draft over its
  expect(state.navigate.mock.calls[0][1].state.resumeIdea.raw).not.toHaveProperty('edited_text');
  expect(state.navigate.mock.calls[0][1].state.resumeIdea.raw.slides).toEqual(idea.content_data.slides);
 });
+
+it('une idée de vidéo LinkedIn se lit « Vidéo », jamais « Reel » (en-tête et choix du format)', () => {
+ render(<IdeaDetailSheet idea={{...idea, format:'reel', content_draft:null, content_data:null}} open onOpenChange={vi.fn()} onUpdated={vi.fn()} onPlanned={vi.fn()}/>);
+ expect(screen.getAllByText('🎬 Vidéo').length).toBe(2);
+ expect(screen.queryByText(/Reel/)).toBeNull();
+});
+it('une idée de reel Instagram garde le mot « Reel »', () => {
+ render(<IdeaDetailSheet idea={{...idea, format:'reel', canal:'instagram', content_draft:null, content_data:null}} open onOpenChange={vi.fn()} onUpdated={vi.fn()} onPlanned={vi.fn()}/>);
+ expect(screen.getAllByText('🎬 Reel').length).toBe(2);
+});

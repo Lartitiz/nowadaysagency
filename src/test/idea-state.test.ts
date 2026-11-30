@@ -47,6 +47,10 @@ describe("libellés", () => {
     expect(formatLabel("post_carrousel")).toBe("Carrousel");
     expect(formatLabel(null)).toBe("Contenu");
     expect(formatLabel("bidule")).toBe("Bidule");
+    // Une vidéo gardée pour LinkedIn ne se dit jamais « Reel ».
+    expect(formatLabel("reel", "linkedin")).toBe("Vidéo");
+    expect(formatLabel("reel", "instagram")).toBe("Reel");
+    expect(formatLabel("reel")).toBe("Reel");
   });
 
   it("dit d'où vient l'idée seulement quand c'est utile", () => {

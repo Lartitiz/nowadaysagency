@@ -229,7 +229,9 @@ export function IdeaDetailSheet({ idea, open, onOpenChange, onUpdated, onPlanned
   };
 
   // En-tête de contexte glanceable (aligné sur l'éditeur de post)
-  const formatLabel = (FORMAT_OPTIONS.find((f) => f.id === ideaFormat) || FORMAT_OPTIONS[0]).label;
+  // Une vidéo gardée pour LinkedIn : le format `reel` se lit « Vidéo », pas « Reel ».
+  const formatOptions = idea?.canal === "linkedin" && idea.format === "reel" ? FORMAT_OPTIONS.map((f) => (f.id === "reel" ? { ...f, label: "🎬 Vidéo" } : f)) : FORMAT_OPTIONS;
+  const formatLabel = (formatOptions.find((f) => f.id === ideaFormat) || formatOptions[0]).label;
   const objectifLabel = OBJ_OPTIONS.find((o) => o.id === objective)?.label;
   const contextHeader = (
     <div className="flex items-center gap-2 flex-wrap text-left">
@@ -284,7 +286,7 @@ export function IdeaDetailSheet({ idea, open, onOpenChange, onUpdated, onPlanned
       <div>
         <label className="text-xs font-semibold mb-1.5 block text-foreground">Format</label>
         <div className="flex flex-wrap gap-1.5">
-          {FORMAT_OPTIONS.map((f) => (
+          {formatOptions.map((f) => (
             <button
               key={f.id}
               onClick={() => setIdeaFormat(f.id)}
