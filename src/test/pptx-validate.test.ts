@@ -53,6 +53,11 @@ const VOILE_TEINTE_SOMBRE = png((_x, y) => [26, 5, 13, Math.round(89 + (128 * y)
 // Écart rouge 38 > INK_DELTA, mais contraste 1,2 = même ton → rendu fidèle.
 const VOILE_BORDEAUX = png((x) => [48 + Math.round((24 * x) / W), 8, 24 + Math.round((16 * x) / W), 230]);
 
+// 30/11 (perf-carousel) : même dégradé d'ambiance, bordeaux plus franc. Mesuré sur
+// l'artefact réel : (115,0,60) α 0,58 en haut → (26,4,12) α 0,72 en bas, 0 % opaque,
+// sur <p:bg> 1A050D. Contraste 1,7 ; composé sombre, texte clair à 13,6:1.
+const VOILE_BORDEAUX_FRANC = png((_x, y) => [115 - Math.round((89 * y) / H), 2, 60 - Math.round((48 * y) / H), Math.round(148 + (36 * y) / H)]);
+
 // Texture papier de marque : crème, opaque, grain fin → 0 % d'encre mais matière
 // réelle. Grain INDÉPENDANT par canal, comme la vraie texture (mesurée le 17/07 :
 // moyenne 240,7, écart-type 2,1, 68 couleurs exactes, 96 % opaque). L'amplitude
@@ -205,6 +210,22 @@ describe("validatePptx — fond aplat hybride légitime (texte natif par-dessus)
       { minSlides: 1, backgroundIsDecorative: true },
     );
     expect(r.problems.some((p) => p.startsWith("voile sans fond"))).toBe(false);
+  });
+
+  it("laisse passer un dégradé bordeaux franc sur son fond sombre (30/11)", async () => {
+    const r = await valideRels(
+      [{ media: "image-1-1.png", buf: VOILE_BORDEAUX_FRANC, texte: true, bg: "1A050D" }],
+      { minSlides: 1, backgroundIsDecorative: true },
+    );
+    expect(r.problems.some((p) => p.startsWith("voile sans fond"))).toBe(false);
+  });
+
+  it("le dégradé bordeaux franc sur un fond natif CLAIR reste « voile sans fond »", async () => {
+    const r = await valideRels(
+      [{ media: "image-1-1.png", buf: VOILE_BORDEAUX_FRANC, texte: true, bg: "FFECF0" }],
+      { minSlides: 1, backgroundIsDecorative: true },
+    );
+    expect(r.problems.some((p) => p.startsWith("voile sans fond"))).toBe(true);
   });
 
   it("le dégradé bordeaux sur un fond natif CLAIR reste « voile sans fond »", async () => {

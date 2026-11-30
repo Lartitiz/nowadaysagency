@@ -42,6 +42,8 @@ export async function tapCarouselSse(page: Page): Promise<void> {
             if (ev.type === "done") {
               try { detail = ` durées=${JSON.stringify(JSON.parse(ev.full).timings || "non renvoyées")}`; } catch { /* done sans JSON */ }
             }
+            // Une erreur sans son motif ne dit rien (30/11/2026 : « error » à +0,1 s, cause illisible).
+            if (ev.type === "error") detail = ` ${JSON.stringify(ev).slice(0, 400)}`;
             console.log(`[SSE] ${edge} +${((performance.now() - t0) / 1000).toFixed(1)}s ${ev.type}${detail}`);
           }
         }
