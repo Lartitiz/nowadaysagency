@@ -1,3 +1,4 @@
+import { repairCutTitle } from "@/lib/idea-title";
 import { useState, useEffect, useMemo, useCallback, useRef } from "react";
 import { useParams } from "react-router-dom";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
@@ -23,7 +24,6 @@ import {
 } from "@/components/ui/dropdown-menu";
 
 // ── Types ──
-
 interface ShareData {
   id: string;
   label: string | null;
@@ -240,7 +240,7 @@ export default function SharedCalendarPage() {
       setError(null);
       setShare(data.share);
       setProfile(data.profile || {});
-      setPosts(data.posts || []);
+      setPosts((data.posts || []).map((p: Post) => ({ ...p, theme: repairCutTitle(p.theme) })));
       setSelectedPost(current => current ? (data.posts || []).find((p: Post) => p.id === current.id) || null : null);
       setComments(data.comments || []);
       setLastUpdated(data.last_updated || null);
