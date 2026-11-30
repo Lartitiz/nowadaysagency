@@ -43,6 +43,14 @@ describe("garde-fou de lancement des tests en direct", () => {
 `), 999).map((p) => p.pid)).toEqual([600]);
   });
 
+  it("ne prend pas pour une batterie le lanceur caffeinate de la consigne (30/11/2026)", () => {
+    const ps = `
+   7268     1 caffeinate -ims env VISITE_AUDIT=heavy npx playwright test --config playwright.visite.config.ts
+   7300     1 node /wt/node_modules/.bin/playwright test --config playwright.visite.config.ts
+`;
+    expect(autresBatteries(lireProcessus(ps), 7300)).toEqual([]);
+  });
+
   it("refuse quand une autre batterie tourne", () => {
     const refus = verdictGarde({ autres: autresBatteries(processus, 102), tempsMs: null, force: false });
     expect(refus).toMatch(/une autre batterie/);

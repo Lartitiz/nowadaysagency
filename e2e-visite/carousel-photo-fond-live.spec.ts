@@ -136,13 +136,20 @@ test("carrousel « Tes photos en fond » : plan, brouillons sur photo, texte sur
   // (aucun crédit) ; sans ce concurrent, 13 min de timeout pour rien (14/09).
   // UN seul réessai, comme une utilisatrice : deux vides d'affilée = rouge net.
   const emptyCarousel = page.getByText(/renvoyé un carrousel vide/i).first();
+  // 5e issue : l'erreur générale de l'écran (« Quelque chose n'a pas fonctionné »).
+  // Sans ce concurrent, le test attendait 13 min devant un écran d'erreur (30/11/2026).
+  const genericError = page.getByText(/Quelque chose n'a pas fonctionné/i).first();
   for (let attempt = 1; ; attempt++) {
     await Promise.race([
       result.waitFor({ state: "visible", timeout: 780_000 }),
+      genericError.waitFor({ state: "visible", timeout: 780_000 }),
       validationError.waitFor({ state: "visible", timeout: 780_000 }),
       coherenceRefusal.waitFor({ state: "visible", timeout: 780_000 }),
       emptyCarousel.waitFor({ state: "visible", timeout: 780_000 }),
     ]);
+    if (await genericError.isVisible().catch(() => false)) {
+      throw new Error("l'écran affiche « Quelque chose n'a pas fonctionné » pendant la création (lire la ligne [SSE] … error du journal)");
+    }
     if (!(await emptyCarousel.isVisible().catch(() => false))) break;
     if (attempt >= 2) throw new Error("carousel-ai a renvoyé un carrousel VIDE deux fois de suite (empty_carousel)");
     console.log("🔁 carrousel vide (empty_carousel) — 1 réessai, comme une utilisatrice");

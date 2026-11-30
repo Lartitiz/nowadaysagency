@@ -24,7 +24,10 @@ const BATTERIE_EN_DIRECT = /(?:playwright(?:\.js)?|playwright\/cli\.js|@playwrig
 // tourne, dormir »). Le 27/11/2026, trois sessions qui attendaient leur tour se
 // sont bloquées entre elles sans qu'aucun test ne tourne. Une vraie batterie
 // lancée depuis un shell a toujours son processus node (ou npm exec), compté.
-const SHELL = /^(?:\S*\/)?-?(?:zsh|bash|sh|dash|fish)(?:\s|$)/;
+// Même chose pour un lanceur (`caffeinate -ims env … npx playwright test`, la commande
+// que la consigne de la visite donne) : sa ligne recopie celle de la batterie qu'il
+// lance. Le 30/11/2026 la visite s'est refusée elle-même sur son propre `caffeinate`.
+const SHELL = /^(?:\S*\/)?-?(?:zsh|bash|sh|dash|fish|caffeinate|env|nohup)(?:\s|$)/;
 
 export type Processus = { pid: number; ppid: number; commande: string };
 

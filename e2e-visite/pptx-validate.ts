@@ -56,8 +56,11 @@ const VEIL_MAX_OPAQUE_RATIO = 0.02;
  * sur 1A050D = 1,0 ; 27/09 voile #40081F (dégradé vers le bordeaux) sur 1A050D =
  * 1,2 ; bug #575 voile #1C1C20 sur fond CLAIR ≈ 15. Un écart par canal
  * (INK_DELTA) était trop étroit : il flaggait un dégradé sombre sur fond sombre.
+ * 30/11/2026 : voile bordeaux plus franc (dominante ~#73003C, alpha 0,58→0,72) sur
+ * 1A050D = 1,7 ; le composé reste sombre (texte FFECF0 à 13,6:1 au plus clair),
+ * le seuil à 1,5 le flaggait à tort → 2. Le bug #575 reste très au-delà.
  */
-const VEIL_SAME_TONE_MAX_CONTRAST = 1.5;
+const VEIL_SAME_TONE_MAX_CONTRAST = 2;
 
 function relLuminance([r, g, b]: readonly number[]): number {
   const lin = (c: number) => {

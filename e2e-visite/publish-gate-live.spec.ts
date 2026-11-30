@@ -89,7 +89,7 @@ test("post LinkedIn : bouton LinkedIn, PAS de bouton Instagram", async ({ page }
   });
 
   await startFlow(page);
-  const liCard = page.getByRole("button", { name: /LinkedIn Post ou carrousel/i });
+  const liCard = page.getByRole("button", { name: /^LinkedIn\b/i });
   await expect(liCard).toBeVisible({ timeout: 8000 });
   await page.waitForTimeout(800);
   await liCard.click({ force: true });

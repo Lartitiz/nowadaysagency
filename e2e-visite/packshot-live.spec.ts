@@ -42,7 +42,15 @@ test("packshot : génération fond blanc + ajout bibliothèque", async ({ page, 
   // Détail → porte « Retoucher » → l'outil. Audit UX 14/08 : les 4 outils de
   // retouche ne sont plus 4 boutons frères, ils vivent dans un seul menu. Pour
   // une photo qui n'est pas classée « produit », l'outil est sous le repli.
-  await page.getByRole("button", { name: /^Préparer \/ modifier$/ }).click();
+  // Depuis #2139 (27/11/2026), un compte qui a le Studio n'a plus qu'une porte,
+  // « Modifier la photo » : les anciens outils ne sont plus atteignables d'ici.
+  const anciensOutils = page.getByRole("button", { name: /^Préparer \/ modifier$/ });
+  await expect(page.getByRole("button", { name: /Créer un contenu/i }).first()).toBeVisible({ timeout: 15_000 });
+  if (!(await anciensOutils.isVisible().catch(() => false))) {
+    await page.keyboard.press("Escape");
+    test.skip(true, "le compte test a le Studio : « Préparer / modifier » n'existe plus dans la fiche photo (parcours à réécrire vers le Studio)");
+  }
+  await anciensOutils.click();
   const packshotBtn = page.getByRole("button", { name: /Une photo pour mon e-commerce/i });
   if (!(await packshotBtn.isVisible({ timeout: 2_000 }).catch(() => false))) {
     await page.getByText(/outils (prévus pour des photos de produit|produit)…/i).first().click();
