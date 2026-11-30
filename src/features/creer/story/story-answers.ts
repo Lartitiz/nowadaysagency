@@ -17,7 +17,8 @@ export type StoryBeat =
   | "scene" | "paroles" | "ressenti" | "declic"
   // Deux chemins (29/11/2026) : « à enregistrer » et « à envoyer ».
   | "croyance" | "preuve" | "geste" | "injustice" | "destinataire";
-export interface StoryQuestion { id: StoryBeat; question: string; placeholder: string }
+/** `help` : relances pour creuser quand rien ne vient (Loom du 30/11/2026), repliées sous la question. */
+export interface StoryQuestion { id: StoryBeat; question: string; placeholder: string; help?: string[] }
 export interface StoryAnswer { id: StoryBeat; question: string; answer: string }
 export interface StoryIdea { titre: string; angle: string }
 /** Histoire prise pour le contenu : ses réponses et le titre qu'elle a gardé. */
@@ -42,16 +43,16 @@ export type StoryGoal = "enregistrer" | "envoyer";
 
 export const STORY_PATHS: Record<StoryGoal, StoryQuestion[]> = {
   enregistrer: [
-    { id: "croyance", question: "Quel conseil tout le monde donne dans ton métier, et que tu ne suis pas ?", placeholder: "« Il faut… », alors que moi je…" },
-    { id: "scene", question: "Raconte une fois où tu as fait l'inverse : avec qui, et qu'est-ce qui s'est passé ?", placeholder: "C'était avec une cliente qui…" },
-    { id: "preuve", question: "Qu'est-ce que ça a changé, concrètement ? Un chiffre, un geste ou une phrase entendue.", placeholder: "Avant elle…, maintenant elle…" },
-    { id: "geste", question: "Si une lectrice voulait essayer demain matin, elle ferait quoi en premier ?", placeholder: "D'abord, elle…" },
+    { id: "croyance", question: "Quel conseil tout le monde donne dans ton métier, et que tu ne suis pas ?", placeholder: "« Il faut… », alors que moi je…", help: ["Une phrase qu'on répète en formation, en podcast ou sur LinkedIn, et qui t'agace ?", "Une chose que tu déconseilles à tes clientes, alors que d'autres la vendent ?", "Un « il faut » que tu as arrêté de faire, et tu t'en portes mieux ?"] },
+    { id: "scene", question: "Raconte une fois où tu as fait l'inverse : avec qui, et qu'est-ce qui s'est passé ?", placeholder: "C'était avec une cliente qui…", help: ["La dernière cliente avec qui tu as fait autrement : qu'est-ce qu'elle voulait au départ ?", "Le moment où tu as dit « non, on ne va pas faire comme ça » ?", "Une fois où tu as hésité à suivre le conseil, puis tu ne l'as pas suivi ?"] },
+    { id: "preuve", question: "Qu'est-ce que ça a changé, concrètement ? Un chiffre, un geste ou une phrase entendue.", placeholder: "Avant elle…, maintenant elle…", help: ["Une phrase qu'elle t'a dite après, mot pour mot ?", "Ce qu'elle fait maintenant et qu'elle ne faisait pas avant ?", "Un chiffre que tu as vu bouger : réponses, ventes, temps gagné ?"] },
+    { id: "geste", question: "Si une lectrice voulait essayer demain matin, elle ferait quoi en premier ?", placeholder: "D'abord, elle…", help: ["Le tout premier geste, celui qui prend cinq minutes ?", "Ce que tu fais faire en premier à une cliente qui arrive ?", "Ce qu'elle peut arrêter de faire dès demain ?"] },
   ],
   envoyer: [
-    { id: "injustice", question: "Qu'est-ce qui t'énerve dans ton secteur, que tes clientes subissent sans le savoir ?", placeholder: "On leur fait croire que…" },
-    { id: "scene", question: "Raconte une fois où tu l'as vu de près : qui, quand, ce qui s'est passé.", placeholder: "Une cliente m'a montré…" },
-    { id: "preuve", question: "Qu'est-ce qui prouve que ce n'est pas juste ton avis ? Un chiffre, un exemple, une règle.", placeholder: "Un chiffre, une règle, un exemple vu…" },
-    { id: "destinataire", question: "À qui ta lectrice aurait envie d'envoyer ce post ?", placeholder: "À une amie qui…" },
+    { id: "injustice", question: "Qu'est-ce qui t'énerve dans ton secteur, que tes clientes subissent sans le savoir ?", placeholder: "On leur fait croire que…", help: ["Une promesse qu'on leur vend et qui ne tient pas ?", "Un tarif, une règle ou un piège qu'elles découvrent trop tard ?", "Une phrase de vendeur qui te fait lever les yeux au ciel ?"] },
+    { id: "scene", question: "Raconte une fois où tu l'as vu de près : qui, quand, ce qui s'est passé.", placeholder: "Une cliente m'a montré…", help: ["Une cliente qui est arrivée chez toi après s'être fait avoir : qu'est-ce qu'elle t'a montré ?", "Un devis, un message ou un contrat que tu as relu pour quelqu'un ?", "Le jour où tu as compris que ça arrivait souvent ?"] },
+    { id: "preuve", question: "Qu'est-ce qui prouve que ce n'est pas juste ton avis ? Un chiffre, un exemple, une règle.", placeholder: "Un chiffre, une règle, un exemple vu…", help: ["Combien de clientes t'en ont parlé cette année ?", "Une règle, une loi ou un chiffre public que tu connais ?", "Un exemple que tout le monde peut vérifier ?"] },
+    { id: "destinataire", question: "À qui ta lectrice aurait envie d'envoyer ce post ?", placeholder: "À une amie qui…", help: ["Une amie qui est en train de signer le même genre de contrat ?", "Une collègue qui se pose la question en ce moment ?", "Quelqu'un qui lui a donné le mauvais conseil ?"] },
   ],
 };
 
