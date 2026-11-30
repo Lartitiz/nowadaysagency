@@ -29,7 +29,6 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { CalendarShareDialog } from "@/components/calendar/CalendarShareDialog";
-
 import CalendarCoachingDialog from "@/components/calendar/CalendarCoachingDialog";
 import { CANAL_FILTERS, STATUS_LABELS, type CalendarPost } from "@/lib/calendar-constants";
 import { CalendarGrid, type NearestOutsidePost } from "@/components/calendar/CalendarGrid";
