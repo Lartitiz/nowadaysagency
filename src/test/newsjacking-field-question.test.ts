@@ -20,3 +20,22 @@ describe("question de secours reliée à l'actu", () => {
     expect(newsjackingFieldQuestion(ctx(`\n${FIELD_QUESTION_LABEL}trop court`))).toContain("Quand tu as vu passer");
   });
 });
+
+import { nouvellesActusSecteur } from "@/components/creer/ChercherSecteurBouton";
+import { contexteActu, type Actu } from "@/components/creer/newsjacking-config";
+
+describe("« Chercher dans mon secteur » et contexte d'actu", () => {
+  const actu = (titre: string, type: "globale" | "niche", url: string) => ({ titre, type, source_url: url, resume: "R", source: "S", pertinence: "P" }) as unknown as Actu;
+  it("n'ajoute que des actus de secteur pas encore affichées", () => {
+    const avant = [actu("A", "globale", "https://m.fr/a")];
+    const recues = [actu("A bis", "niche", "https://M.fr/a"), actu("B", "niche", "https://m.fr/b"), actu("C", "globale", "https://m.fr/c")];
+    expect(nouvellesActusSecteur(avant, recues).map((a) => a.titre)).toEqual(["B"]);
+    expect(nouvellesActusSecteur(avant, null)).toEqual([]);
+  });
+  it("le contexte porte la question écrite avec l'angle, relue par l'étape Précisions", () => {
+    const q = "Qu'est-ce que cette pétition te dit de ton métier ?";
+    const ctx = contexteActu(actu("Pétition", "globale", "u"), { vehicule: "v", hook: "h", description: "d", format_suggere: "post", question: q });
+    expect(newsjackingFieldQuestion(ctx)).toBe(q);
+    expect(contexteActu(actu("Pétition", "globale", "u"), { vehicule: "v", hook: "h", description: "d", format_suggere: "post" })).not.toContain(FIELD_QUESTION_LABEL);
+  });
+});

@@ -15,8 +15,8 @@ import { useAuth } from "@/contexts/AuthContext";
 import { dateActu } from "./newsjacking-date";
 import { ecrireListeActus, lireListeActus } from "./newsjacking-session";
 
-import { FIELD_QUESTION_LABEL } from "@/lib/field-question";
-import { type ActuAngle, type Actu, type NewsjackingPanelProps, type AnglesState, VEHICULE_CONFIG, AXE_CONFIG, PONT_CONFIG, PRECOMPUTE_COUNT, VIBES, MAX_VIBES, MAX_INTENT_CHARS, stripCitations, EN_DIRECT_VIDE, suivreRecherche } from "./newsjacking-config";
+import ChercherSecteurBouton from "./ChercherSecteurBouton";
+import { contexteActu, type ActuAngle, type Actu, type NewsjackingPanelProps, type AnglesState, VEHICULE_CONFIG, AXE_CONFIG, PONT_CONFIG, PRECOMPUTE_COUNT, VIBES, MAX_VIBES, MAX_INTENT_CHARS, stripCitations, EN_DIRECT_VIDE, suivreRecherche } from "./newsjacking-config";
 
 export default function NewsjackingPanel({ onSelect, onClose, workspaceId }: NewsjackingPanelProps) {
   const { user } = useAuth();
@@ -166,40 +166,6 @@ export default function NewsjackingPanel({ onSelect, onClose, workspaceId }: New
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [workspaceId, selectedVibes, customIntent, filter]);
-
-  // « Mon secteur » vide (Loom du 30/11/2026 : 5 actus grand public, 0 du secteur) :
-  // une recherche limitée au métier, AJOUTÉE à la liste (rien n'est effacé).
-  const [loadingSecteur, setLoadingSecteur] = useState(false);
-  const actusRef = useRef(actus);
-  actusRef.current = actus;
-  const fetchSecteur = useCallback(async () => {
-    setLoadingSecteur(true);
-    try {
-      const { data, error: fnError } = await invokeWithHeartbeat("newsjacking-ai", {
-        body: { workspace_id: workspaceId || undefined, intent: { vibes: [] }, force_macro: false, secteur_seul: true, excluded_urls: Array.from(seenUrlsRef.current).slice(-50) },
-      }, 180000);
-      if (fnError || data?.error) {
-        toast.error(data?.error === "limit_reached" ? (data?.message || "Tu as atteint une de tes limites du mois.") : "La recherche dans ton secteur a échoué, réessaie.");
-        return;
-      }
-      const avant = actusRef.current || [];
-      const liens = new Set(avant.map((a) => ((a as any).source_url || "").toLowerCase()).filter(Boolean));
-      const neuves = (Array.isArray(data?.actus) ? data.actus as Actu[] : [])
-        .filter((a) => a.type === "niche" && !liens.has(((a as any).source_url || "").toLowerCase()));
-      if (neuves.length === 0) {
-        toast("Pas d'actu datée de ton secteur cette semaine. Réessaie dans quelques jours, ou colle le lien d'un article.");
-        return;
-      }
-      for (const a of neuves) if ((a as any).source_url) seenUrlsRef.current.add((a as any).source_url);
-      setActus([...avant, ...neuves]);
-      neuves.slice(0, PRECOMPUTE_COUNT).forEach((actu, i) => setTimeout(() => fetchPrimaryAngle(avant.length + i, actu), i * 600));
-    } catch {
-      toast.error("La recherche dans ton secteur a échoué, réessaie.");
-    } finally {
-      setLoadingSecteur(false);
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [workspaceId]);
 
   const fetchFromUrl = useCallback(async () => {
     const trimmed = urlInput.trim();
@@ -497,10 +463,7 @@ export default function NewsjackingPanel({ onSelect, onClose, workspaceId }: New
   };
 
   const handleSelectAngle = (actu: Actu, angle: ActuAngle) => {
-    const faitsBloc = actu.faits_cles && actu.faits_cles.length > 0
-      ? `\n\nFAITS DE L'ARTICLE (à exploiter, ne rien inventer d'autre) :\n${actu.faits_cles.map(f => `- ${f}`).join("\n")}`
-      : "";
-    const context = `ACTUALITÉ : ${actu.titre}\nSource : ${actu.source}\nRésumé : ${actu.resume}\nPertinence : ${actu.pertinence}${faitsBloc}\n\nANGLE CHOISI :\nVéhicule : ${angle.vehicule}\nHook : ${angle.hook}\nDéveloppement : ${angle.description}\nFormat suggéré : ${angle.format_suggere}${angle.question ? `\n${FIELD_QUESTION_LABEL}${angle.question}` : ""}`;
+    const context = contexteActu(actu, angle);
     onSelect({
       subject: angle.hook,
       context,
@@ -801,11 +764,7 @@ L'IA cherche les actus de la semaine dont tout le monde parle et te montre comme
                   ? "Tu as masqué toutes les actus."
                   : `Aucune actu ${filter === "globale" ? "grand public" : "de ton secteur"} à afficher.`}
               </p>
-              {filter === "niche" && hidden.size < actus.length && (
-                <Button size="sm" onClick={fetchSecteur} disabled={loadingSecteur} className="gap-1.5" data-testid="newsjacking-chercher-secteur">
-                  {loadingSecteur ? <><Loader2 className="h-3.5 w-3.5 animate-spin" /> Je cherche l'actu de ton métier… (environ 40 s)</> : "🎯 Chercher dans mon secteur"}
-                </Button>
-              )}
+              {filter === "niche" && hidden.size < actus.length && <ChercherSecteurBouton workspaceId={workspaceId} actus={actus} seenUrlsRef={seenUrlsRef} onAjout={(liste, premier) => { setActus(liste); liste.slice(premier, premier + PRECOMPUTE_COUNT).forEach((a, i) => setTimeout(() => fetchPrimaryAngle(premier + i, a), i * 600)); }} />}
               <Button variant="ghost" size="sm" onClick={() => { setFilter("all"); setHidden(new Set()); }}>
                 Tout réafficher
               </Button>

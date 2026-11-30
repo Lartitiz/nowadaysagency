@@ -1,5 +1,6 @@
 // Types, réglages d'affichage et libellés du panneau « Réagir à une actualité »
 // (sortis de NewsjackingPanel.tsx, gelé par le cliquet anti-dette, 18/10/2026).
+import { FIELD_QUESTION_LABEL } from "@/lib/field-question";
 export interface ActuAngle {
   vehicule: string;
   hook: string;
@@ -139,4 +140,12 @@ export function searchStageLabel(elapsed: number): string {
   if (elapsed < 30) return "Je croise avec ce dont tu parles…";
   if (elapsed < 60) return "J'écris le lien avec ton activité…";
   return "Encore un instant, je fouille en profondeur…";
+}
+
+/** Contexte d'actu envoyé à l'écriture (et relu pour la question de l'étape Précisions). */
+export function contexteActu(actu: Actu, angle: ActuAngle): string {
+  const faitsBloc = actu.faits_cles && actu.faits_cles.length > 0
+    ? `\n\nFAITS DE L'ARTICLE (à exploiter, ne rien inventer d'autre) :\n${actu.faits_cles.map(f => `- ${f}`).join("\n")}`
+    : "";
+  return `ACTUALITÉ : ${actu.titre}\nSource : ${actu.source}\nRésumé : ${actu.resume}\nPertinence : ${actu.pertinence}${faitsBloc}\n\nANGLE CHOISI :\nVéhicule : ${angle.vehicule}\nHook : ${angle.hook}\nDéveloppement : ${angle.description}\nFormat suggéré : ${angle.format_suggere}${angle.question ? `\n${FIELD_QUESTION_LABEL}${angle.question}` : ""}`;
 }
