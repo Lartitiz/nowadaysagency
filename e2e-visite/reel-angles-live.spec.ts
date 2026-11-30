@@ -283,6 +283,7 @@ test("angles du reel : une charge vide ne laisse JAMAIS l'écran sans issue", as
 
 test("angles du reel : parcours réel jusqu'au script (lundi, ~1-2 crédits)", async ({ page, viewport }) => {
   const isMonday = new Date().getDay() === 1;
+  test.skip(!!process.env.VISITE_SANS_CREDIT, "VISITE_SANS_CREDIT : sonde payante écartée");
   test.skip(!isMonday && !process.env.FORCE_REEL_ANGLES, "lundi uniquement (coût ~1-2 crédits/semaine)");
   test.skip((viewport?.width ?? 0) < 1024, "desktop uniquement (coût réel)");
   test.setTimeout(900_000);
@@ -404,6 +405,7 @@ test("angles du reel : parcours réel jusqu'au script (lundi, ~1-2 crédits)", a
 // jamais s'afficher à sa place, ni les stories de relance.
 test("vidéo LinkedIn : parcours réel jusqu'à la légende LinkedIn (lundi, ~2 crédits)", async ({ page, viewport }) => {
   const isMonday = new Date().getDay() === 1;
+  test.skip(!!process.env.VISITE_SANS_CREDIT, "VISITE_SANS_CREDIT : sonde payante écartée");
   test.skip(!isMonday && !process.env.FORCE_VIDEO_LINKEDIN, "lundi uniquement (coût ~2 crédits/semaine)");
   test.skip((viewport?.width ?? 0) < 1024, "desktop uniquement (coût réel)");
   test.setTimeout(900_000);
