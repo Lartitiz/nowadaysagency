@@ -201,3 +201,33 @@ neuve qui n'importe pas `./test-propre`, ou un ménage raté (la ligne
 ## Garde-fou de lancement (27/11/2026)
 
 `garde-base.ts` tourne avant chaque batterie en direct (visite et smoke à froid). Il refuse de démarrer si une autre batterie en direct tourne déjà sur la machine, ou si la base met plus de 1,5 s (médiane de 3 lectures d'une ligne). Il écrit toujours la ligne `⏱️ Base avant lancement : …`. Une visite refusée ou rouge sur base lente ne se relance pas en entier : attendre que la base réponde de nouveau en moins d'une seconde. `VISITE_FORCE=1` passe outre.
+
+## Deux garde-fous contre les sondes périmées (30/11/2026)
+
+Le 30/11, après 116 fusions en trois jours, la visite du lundi a trouvé 5 sondes périmées
+(#2236) : la carte LinkedIn renommée par #2232, le bouton « Préparer / modifier » qui n'est plus
+affiché depuis #2139. Même leçon que les 24/11 et 27/11. Deux garde-fous, sans crédit, qui ne
+rallument pas la visite du matin :
+
+1. **En CI (automatique)** — `scripts/garde-sondes-perimees.mjs`, joué par `npm test`
+   (`src/test/garde-sondes-perimees.test.ts`). Pour chaque libellé ou `data-testid` qu'une sonde
+   cherche (`getByRole name`, `getByText`, `getByLabel`, `getByPlaceholder`, `getByTestId`), vérifie
+   qu'il existe encore dans `src/`. Sinon la CI nomme la sonde et la ligne. Référence figée :
+   `scripts/garde-sondes-perimees.baseline.json` (textes venus de l'IA ou de la base, valeurs que la
+   sonde saisit elle-même). Pour y ajouter un cas voulu : `node scripts/garde-sondes-perimees.mjs --write-baseline`.
+2. **À la main avant de fusionner** — `node scripts/sondes-concernees.mjs` : liste les sondes SANS crédit
+   qui passent par les fichiers modifiés de la branche, construit la branche, la sert en local
+   (`VISITE_BASE_URL=http://localhost:<port>`) et joue ces sondes. Jamais les payantes (liste
+   `SPECS_PAYANTES` lue dans `playwright.visite.config.ts`), ni `cold-smoke`, ni `qa/`. Le garde-fou de
+   lancement (une seule batterie à la fois, base pas lente) s'applique tout seul.
+   `--liste` ne lance rien · `--url` réutilise un serveur déjà lancé · `--dev` sert avec `vite` ·
+   `--bureau` écarte le mobile · `--seulement <nom>` restreint.
+
+**Ce qu'ils ne voient pas** : (1) un texte qui existe toujours dans le code mais n'est plus affiché
+(le cas de #2139 : « Préparer / modifier » est resté dans `PhotoDetailDialog.tsx`) ; un libellé
+remplacé par un autre qui existe ailleurs ; un parcours qui change d'ordre ou de nombre d'étapes ;
+un `getByRole` avec un nom calculé ; tout ce qui n'est pas un libellé (`.locator()` sur du CSS, un
+attribut `alt`, une URL). (2) La commande 2 ne rattache une sonde à un écran que par les libellés
+qu'elle cherche et les imports voisins : une sonde qui ne se rattache à aucun fichier modifié n'est pas
+jouée, et les sondes payantes ne le sont jamais (elles restent au lundi). Elle joue sur la vraie base
+et le compte Camille : à lancer seule, jamais pendant une autre batterie.
