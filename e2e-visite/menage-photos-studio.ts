@@ -74,6 +74,18 @@ export function suiviStudio(page: Page): SuiviStudio {
   const photos: SuiviStudio["photos"] = [];
   const sessions: SuiviStudio["sessions"] = [];
   const enCours: Promise<unknown>[] = [];
+  // L'identifiant d'une session est choisi par la page et part dans la DEMANDE :
+  // on le note là, pas dans la réponse. Le 30/11/2026 un essai dont la réponse
+  // s'est perdue a laissé une session ouverte que le ménage ne connaissait pas.
+  page.on("request", (req) => {
+    if (req.method() !== "POST" || !/\/functions\/v1\/visual-studio(\?|$)/.test(req.url())) return;
+    try {
+      const envoye = JSON.parse(req.postData() || "null") as { action?: string; workspace_id?: string; session_id?: string } | null;
+      if (envoye?.action === "create" && envoye.workspace_id && envoye.session_id && !sessions.some((s) => s.id === envoye.session_id)) {
+        sessions.push({ id: envoye.session_id, workspace_id: envoye.workspace_id });
+      }
+    } catch { /* corps illisible */ }
+  });
   page.on("response", (r) => {
     const req = r.request();
     if (req.method() !== "POST" || r.status() < 200 || r.status() >= 300) return;
@@ -83,17 +95,6 @@ export function suiviStudio(page: Page): SuiviStudio {
           for (const ligne of Array.isArray(corps) ? corps : [corps]) {
             if (typeof ligne?.id === "string") photos.push({ id: ligne.id, name: ligne.name ?? null });
           }
-        }).catch(() => {}),
-      );
-    } else if (/\/functions\/v1\/visual-studio(\?|$)/.test(r.url())) {
-      let envoye: { action?: string; workspace_id?: string } | null = null;
-      try { envoye = JSON.parse(req.postData() || "null"); } catch { /* corps illisible */ }
-      if (envoye?.action !== "create" || !envoye.workspace_id) return;
-      const workspace_id = envoye.workspace_id;
-      enCours.push(
-        r.json().then((corps) => {
-          const id = corps?.session?.id;
-          if (typeof id === "string") sessions.push({ id, workspace_id });
         }).catch(() => {}),
       );
     }

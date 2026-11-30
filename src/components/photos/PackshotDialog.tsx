@@ -42,14 +42,17 @@ import {
   slugifyPhotoName as slugify,
 } from "@/lib/photo-auto-save";
 import { useRefreshUserPhotos } from "@/hooks/use-user-photos";
+import { photoDoneToast, type SeePhoto } from "@/lib/photo-done-toast";
 
 interface PackshotDialogProps {
   photo: UserPhotoRow | null;
   open: boolean;
   onOpenChange: (v: boolean) => void;
+  /** Ouvre la fiche de la photo obtenue (outil lancé hors de « Mes photos »). */
+  onSeePhoto?: SeePhoto;
 }
 
-export function PackshotDialog({ photo, open, onOpenChange }: PackshotDialogProps) {
+export function PackshotDialog({ photo, open, onOpenChange, onSeePhoto }: PackshotDialogProps) {
   const { user } = useAuth();
   const refreshPhotos = useRefreshUserPhotos();
 
@@ -174,7 +177,7 @@ export function PackshotDialog({ photo, open, onOpenChange }: PackshotDialogProp
   const handleSave = async () => {
     if (!resultBase64 || isSaving) return;
     if (resultPhotoId) {
-      toast.success("Ton packshot est dans Mes photos");
+      photoDoneToast("Ton packshot est dans Mes photos", resultPhotoId, onSeePhoto);
       onOpenChange(false);
       return;
     }
@@ -182,7 +185,7 @@ export function PackshotDialog({ photo, open, onOpenChange }: PackshotDialogProp
     const id = await keep(resultBase64);
     setIsSaving(false);
     if (id) {
-      toast.success("Ton packshot est dans Mes photos");
+      photoDoneToast("Ton packshot est dans Mes photos", id, onSeePhoto);
       onOpenChange(false);
     }
   };

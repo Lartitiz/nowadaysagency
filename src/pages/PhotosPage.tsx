@@ -113,8 +113,11 @@ function PhotosLibrary() {
     const target = location.state as { studioPhotoId?: string; studioWorkspaceId?: string } | null;
     if (!target?.studioPhotoId || target.studioWorkspaceId !== activeWorkspace?.id || !hasPhotoData) return;
     if (photos.some(photo => photo.id === target.studioPhotoId)) setDetailPhotoId(target.studioPhotoId);
+    // La photo vient d'être créée par un outil du Studio (« Voir la photo ») :
+    // la liste gardée date d'avant elle, on attend sa relecture avant de conclure.
+    else if (isFetching) return;
     navigate('/photos', { replace: true, state: null });
-  }, [location.state, activeWorkspace?.id, hasPhotoData, photos, navigate]);
+  }, [location.state, activeWorkspace?.id, hasPhotoData, photos, isFetching, navigate]);
   // « Modifier la photo » : le Studio s'ouvre tout de suite ; c'est lui qui
   // reprend la session déjà ouverte sur cette photo s'il y en a une
   // (useStudioSession → openPhoto). Loom du 27/11/2026 : attendre ici

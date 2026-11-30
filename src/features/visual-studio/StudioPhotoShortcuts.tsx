@@ -7,6 +7,7 @@
 // rangés dans le menu « Plus d'outils » de la zone de saisie. Ce sont les mêmes
 // fenêtres que dans « Mes photos ».
 import { useQuery } from "@tanstack/react-query";
+import { useNavigate } from "react-router-dom";
 import { Camera, Package, UserRound, Wand2 } from "lucide-react";
 import { DropdownMenuItem, DropdownMenuSeparator } from "@/components/ui/dropdown-menu";
 import { supabase } from "@/integrations/supabase/client";
@@ -87,10 +88,14 @@ export function StudioPhotoToolDialogs({ photo, tool, onClose }: {
   onClose: () => void;
 }) {
   const close = (v: boolean) => { if (!v) onClose(); };
+  const navigate = useNavigate();
+  // « Voir la photo » du message de fin : « Mes photos » ouvre la fiche de la
+  // photo obtenue (même porte que le retour du Studio vers une photo).
+  const see = (photoId: string) => navigate("/photos", { state: { studioPhotoId: photoId, studioWorkspaceId: photo?.workspace_id } });
   return <>
-    {tool === "packshot" && <PackshotDialog photo={photo} open onOpenChange={close} />}
-    {tool === "portrait" && <PortraitProDialog photo={photo} open onOpenChange={close} />}
-    {tool === "mise-en-scene" && <MiseEnSceneDialog photo={photo} open onOpenChange={close} />}
-    {tool === "decor" && <PhotoRetouchDialog photo={photo} open onOpenChange={close} />}
+    {tool === "packshot" && <PackshotDialog photo={photo} open onOpenChange={close} onSeePhoto={see} />}
+    {tool === "portrait" && <PortraitProDialog photo={photo} open onOpenChange={close} onSeePhoto={see} />}
+    {tool === "mise-en-scene" && <MiseEnSceneDialog photo={photo} open onOpenChange={close} onSeePhoto={see} />}
+    {tool === "decor" && <PhotoRetouchDialog photo={photo} open onOpenChange={close} onSeePhoto={see} />}
   </>;
 }

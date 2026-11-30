@@ -32,6 +32,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
+import { photoDoneToast, type SeePhoto } from "@/lib/photo-done-toast";
 import GenerationFailedNotice from "./GenerationFailedNotice";
 import { supabase } from "@/integrations/supabase/client";
 import {
@@ -50,6 +51,8 @@ interface PortraitProDialogProps {
   photo: UserPhotoRow | null;
   open: boolean;
   onOpenChange: (v: boolean) => void;
+  /** Ouvre la fiche de la photo obtenue (outil lancé hors de « Mes photos »). */
+  onSeePhoto?: SeePhoto;
 }
 
 const ADJUST_CHIPS: { key: string; label: string; directive: string }[] = [
@@ -75,7 +78,7 @@ const ADJUST_CHIPS: { key: string; label: string; directive: string }[] = [
   },
 ];
 
-export function PortraitProDialog({ photo, open, onOpenChange }: PortraitProDialogProps) {
+export function PortraitProDialog({ photo, open, onOpenChange, onSeePhoto }: PortraitProDialogProps) {
   const navigate = useNavigate();
   const [selectedIdx, setSelectedIdx] = useState<number>(0);
   const [freePrompt, setFreePrompt] = useState("");
@@ -404,7 +407,7 @@ export function PortraitProDialog({ photo, open, onOpenChange }: PortraitProDial
                   size="sm"
                   disabled={busy}
                   onClick={() => {
-                    toast.success("Ton portrait est dans Mes photos");
+                    photoDoneToast("Ton portrait est dans Mes photos", result?.id, onSeePhoto);
                     onOpenChange(false);
                   }}
                 >

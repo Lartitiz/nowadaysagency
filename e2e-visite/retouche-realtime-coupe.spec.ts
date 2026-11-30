@@ -101,7 +101,8 @@ test("changer le décor par le Studio, temps réel coupé : Mes photos à jour s
   await page.screenshot({ path: path.join(SHOTS, "rt-1-fenetre.png") });
   await fenetre.getByRole("button", { name: /Générer le nouveau fond/i }).click();
   // Le message arrive quand le serveur a fini (jusqu'à 90 s) ; la fenêtre se ferme.
-  await expect(page.getByText(/la photo se met à jour dans la galerie/i)).toBeVisible({ timeout: 150_000 });
+  await expect(page.getByText(/Nouveau décor prêt : ta photo est à jour dans Mes photos/i)).toBeVisible({ timeout: 150_000 });
+  await expect(page.getByRole("button", { name: "Voir la photo", exact: true })).toBeVisible();
   await expect(fenetre).toBeHidden({ timeout: 10_000 });
 
   // 3. Retour à « Mes photos » par le lien du Studio, SANS rechargement et sans
