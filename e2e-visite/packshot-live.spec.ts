@@ -5,8 +5,9 @@
  * /photos → fiche d'une photo → « Modifier la photo » → Studio → « Plus
  * d'outils » → « Fond blanc pour ma boutique » → « Générer le packshot »
  * (1 crédit, appel Photoroom réel) → aperçu → rangé tout seul dans « Mes
- * photos » → « C'est bon, terminer » → retour « Bibliothèque » → la nouvelle
- * photo est dans la grille, sans jamais recharger la page.
+ * photos » → « C'est bon, terminer » → « Voir la photo » dans le message de
+ * fin → la fiche du fond blanc s'ouvre dans « Mes photos », sans jamais
+ * recharger la page.
  *
  * Ordinateur seulement, lundi seulement (SPECS_PAYANTES). Ménage vérifié : le
  * fond blanc créé est retiré et la session Studio ouverte par le test est
@@ -22,7 +23,6 @@ import {
   menagePhotosStudio,
   ouvreOutilStudio,
   poseTemoinSansRechargement,
-  retourBibliotheque,
   suiviStudio,
   temoinToujoursLa,
   type EtatCompte,
@@ -86,14 +86,21 @@ test("fond blanc par le Studio : généré, rangé, visible dans Mes photos sans
   await fenetre.getByRole("button", { name: /C'est bon, terminer/i }).click();
   await expect(page.getByText("Ton packshot est dans Mes photos")).toBeVisible({ timeout: 30_000 });
 
-  // Retour à « Mes photos » par le lien du Studio, SANS rechargement : la
-  // nouvelle photo doit être dans la grille (une carte de plus, un fond blanc
-  // de plus).
-  await retourBibliotheque(page);
+  // Le message de fin porte « Voir la photo » (30/11/2026 : on restait dans le
+  // Studio sur une conversation vide, sans rien qui mène à la photo payée). Il
+  // ouvre « Mes photos » sur la fiche du nouveau fond blanc, SANS rechargement :
+  // la grille a une carte de plus, un fond blanc de plus.
+  await page.getByRole("button", { name: "Voir la photo", exact: true }).click();
+  await page.waitForURL((u) => u.pathname === "/photos", { timeout: 15_000 });
+  const fiche = page.getByRole("dialog", { name: /packshot/i });
+  await expect(fiche, "« Voir la photo » doit ouvrir la fiche du nouveau fond blanc").toBeVisible({ timeout: 30_000 });
+  await expect(fiche.getByRole("button", { name: "Modifier la photo" })).toBeVisible();
+  await page.screenshot({ path: path.join(SHOTS, "packshot-3-fiche.png") });
+  await page.keyboard.press("Escape");
   await expect(packshots, "Le fond blanc doit apparaître dans Mes photos sans recharger").toHaveCount(nbPackshots + 1, { timeout: 30_000 });
   await expect(cartes).toHaveCount(nbCartes + 1, { timeout: 10_000 });
   expect(await temoinToujoursLa(page), "la page a été rechargée pendant le parcours").toBe(true);
-  await page.screenshot({ path: path.join(SHOTS, "packshot-3-grille.png"), fullPage: true });
+  await page.screenshot({ path: path.join(SHOTS, "packshot-4-grille.png"), fullPage: true });
 
   console.log("Fond blanc par le Studio : généré, rangé, visible dans Mes photos sans recharger");
 });

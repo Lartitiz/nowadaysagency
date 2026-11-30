@@ -24,14 +24,17 @@ import { toast } from "sonner";
 import { useRetouchExistingPhoto } from "@/hooks/use-user-photos";
 import { getSignedPhotoUrl, type UserPhotoRow } from "@/lib/photo-storage";
 import { useBackgroundSuggestions } from "@/hooks/use-background-suggestions";
+import { photoDoneToast, type SeePhoto } from "@/lib/photo-done-toast";
 
 interface PhotoRetouchDialogProps {
   photo: UserPhotoRow | null;
   open: boolean;
   onOpenChange: (v: boolean) => void;
+  /** Ouvre la fiche de la photo obtenue (outil lancé hors de « Mes photos »). */
+  onSeePhoto?: SeePhoto;
 }
 
-export function PhotoRetouchDialog({ photo, open, onOpenChange }: PhotoRetouchDialogProps) {
+export function PhotoRetouchDialog({ photo, open, onOpenChange, onSeePhoto }: PhotoRetouchDialogProps) {
   const [prompt, setPrompt] = useState("");
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const { mutate, isPending } = useRetouchExistingPhoto();
@@ -64,7 +67,10 @@ export function PhotoRetouchDialog({ photo, open, onOpenChange }: PhotoRetouchDi
     }
     try {
       await mutate({ photo, backgroundPrompt: prompt.trim() });
-      toast.success("Retouche lancée : la photo se met à jour dans la galerie.");
+      // Le message part quand le serveur a fini : le nouveau décor est déjà là.
+      // (« Retouche lancée : la photo se met à jour dans la galerie » était faux
+      // deux fois depuis le Studio : c'était fini, et on n'était pas dans la galerie.)
+      photoDoneToast("Nouveau décor prêt : ta photo est à jour dans Mes photos.", photo.id, onSeePhoto);
       onOpenChange(false);
     } catch (e: any) {
       toast.error(e?.message || "Échec du lancement");

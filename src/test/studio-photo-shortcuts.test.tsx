@@ -9,7 +9,9 @@ import { afterEach, expect, it, vi } from "vitest";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 
 vi.mock("@/integrations/supabase/client", () => ({ supabase: { from: () => ({}) } }));
-vi.mock("@/components/photos/PackshotDialog", () => ({ PackshotDialog: ({ open }: any) => open ? <p>fenêtre fond blanc</p> : null }));
+const navigate = vi.fn();
+vi.mock("react-router-dom", () => ({ useNavigate: () => navigate }));
+vi.mock("@/components/photos/PackshotDialog", () => ({ PackshotDialog: ({ open, onSeePhoto }: any) => open ? <button onClick={() => onSeePhoto("nouvelle")}>fenêtre fond blanc</button> : null }));
 vi.mock("@/components/photos/PortraitProDialog", () => ({ PortraitProDialog: ({ open }: any) => open ? <p>fenêtre portrait</p> : null }));
 vi.mock("@/components/photos/MiseEnSceneDialog", () => ({ MiseEnSceneDialog: () => null }));
 vi.mock("@/components/photos/PhotoRetouchDialog", () => ({ PhotoRetouchDialog: () => null }));
@@ -53,4 +55,10 @@ it("un portrait a le fond de marque en premier outil", () => {
 it("les fenêtres sont celles de Mes photos", () => {
   render(<StudioPhotoToolDialogs photo={photo("produit")} tool="packshot" onClose={() => {}} />);
   expect(screen.getByText("fenêtre fond blanc")).toBeInTheDocument();
+});
+
+it("« Voir la photo » ouvre la fiche de la photo obtenue dans Mes photos", () => {
+  render(<StudioPhotoToolDialogs photo={photo("produit")} tool="packshot" onClose={() => {}} />);
+  fireEvent.click(screen.getByText("fenêtre fond blanc"));
+  expect(navigate).toHaveBeenCalledWith("/photos", { state: { studioPhotoId: "nouvelle", studioWorkspaceId: "w1" } });
 });

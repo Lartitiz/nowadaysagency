@@ -36,6 +36,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
+import { photoDoneToast, type SeePhoto } from "@/lib/photo-done-toast";
 import { invokeWithTimeout } from "@/lib/invoke-with-timeout";
 import { readableError } from "@/lib/error-messages";
 import { useAuth } from "@/contexts/AuthContext";
@@ -59,6 +60,8 @@ interface MiseEnSceneDialogProps {
   photo: UserPhotoRow | null;
   open: boolean;
   onOpenChange: (v: boolean) => void;
+  /** Ouvre la fiche de la photo obtenue (outil lancé hors de « Mes photos »). */
+  onSeePhoto?: SeePhoto;
 }
 
 type Mode = "auto" | "porte" | "pose";
@@ -99,7 +102,7 @@ interface Proposal {
   photoId: string | null;
 }
 
-export function MiseEnSceneDialog({ photo, open, onOpenChange }: MiseEnSceneDialogProps) {
+export function MiseEnSceneDialog({ photo, open, onOpenChange, onSeePhoto }: MiseEnSceneDialogProps) {
   const { user } = useAuth();
   const refreshPhotos = useRefreshUserPhotos();
   const navigate = useNavigate();
@@ -322,7 +325,7 @@ export function MiseEnSceneDialog({ photo, open, onOpenChange }: MiseEnSceneDial
         onOpenChange(false);
         navigate("/creer", { state: { libraryPhotoIds: [newId] } });
       } else {
-        toast.success("Ta mise en scène est dans Mes photos");
+        photoDoneToast("Ta mise en scène est dans Mes photos", newId, onSeePhoto);
         onOpenChange(false);
       }
     } finally {
