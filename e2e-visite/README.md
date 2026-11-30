@@ -55,6 +55,10 @@ d'invalider sa query. Deux règles pour l'attraper au lieu de la masquer :
    (invalidation + polling) doit prendre le relais. `retouche-realtime-coupe.spec.ts`
    coupe le WebSocket (`page.routeWebSocket(/\/realtime\/v1\//, …)` sans le relier
    au serveur) et vérifie que la retouche s'affiche quand même, sans reload.
+   Depuis le 27/11/2026 la retouche part du Studio : le test revient à « Mes
+   photos » par le lien « Bibliothèque » (navigation dans l'app, jamais un
+   `page.goto`) et un témoin posé sur `window` prouve qu'aucun rechargement
+   n'a eu lieu.
 
 3. **Tester aussi le serveur EN PANNE.** Un chargement bloqué ne se voit jamais
    quand tout va bien : il faut PROVOQUER la panne (interception réseau) puis
@@ -68,8 +72,17 @@ d'invalider sa query. Deux règles pour l'attraper au lieu de la masquer :
 Specs de garde dédiées :
 - `photos-refresh-inplace.spec.ts` — quotidien, **sans crédit** : un upload doit
   produire une carte optimiste immédiate puis la vraie vignette, sans reload.
-- `retouche-realtime-coupe.spec.ts` — hebdo (lundi), ~1 crédit : « Modifier le
-  fond » temps réel coupé (force manuelle : `FORCE_RT_COUPE=1`).
+- `retouche-realtime-coupe.spec.ts` — hebdo (lundi), ~1 crédit : « Changer le
+  décor » lancé depuis le Studio (fiche → « Modifier la photo » → « Plus
+  d'outils »), temps réel coupé ; de retour dans « Mes photos » par le lien
+  « Bibliothèque », la photo montre le nouveau décor sans rechargement (force
+  manuelle : `FORCE_RT_COUPE=1`).
+- `packshot-live.spec.ts` — hebdo (lundi), 1 crédit : « Fond blanc pour ma
+  boutique » par le même chemin ; le fond blanc doit être dans « Mes photos »
+  au retour, sans rechargement.
+- Ces deux tests rangent derrière eux avec `menage-photos-studio.ts` : photos
+  créées retirées, session Studio archivée, puis RECOMPTE en base ; s'il reste
+  une trace, le test échoue en nommant les identifiants.
 - `reel-angles-live.spec.ts` — quotidien, **zéro crédit** : l'écran « Choisis ton
   angle d'attaque » du reel (étape `hook_selection`, lot 7) n'était couvert par
   rien. On PROVOQUE la panne vécue le 03/08 — `creative-flow` `step:"hooks"` qui

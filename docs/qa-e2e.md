@@ -167,7 +167,7 @@ Critères d'acceptation :
 ### T15 🟡 Photos / Idées
 Critères d'acceptation :
 - ☐ `/photos` : upload → prompt ambiance → `photo-background-replace` → statut `ready`, **reflété dans la grille SANS quitter la page** — via Realtime OU, si le WebSocket ne pousse rien, via l'invalidation au lancement + le polling de secours (jamais dépendre du seul Realtime, cf. #618). Un échec → `failed` avec réessai possible.
-- ☐ « Modifier le fond » / Packshot / Mise en scène : la nouvelle photo apparaît **en place** (pas besoin de sortir/revenir). Garde : `photos-refresh-inplace.spec.ts` (quotidien) + `retouche-realtime-coupe.spec.ts` (lundi, temps réel coupé).
+- ☐ « Modifier le fond » / Packshot / Mise en scène : la nouvelle photo apparaît **en place** (pas besoin de sortir/revenir). Garde : `photos-refresh-inplace.spec.ts` (quotidien) + `retouche-realtime-coupe.spec.ts` (lundi, décor par le Studio, temps réel coupé) + `packshot-live.spec.ts` (lundi, fond blanc par le Studio). Depuis le 27/11/2026 ces outils s'ouvrent depuis le Studio (« Modifier la photo » → « Plus d'outils ») : « en place » = au retour dans « Mes photos » par le lien « Bibliothèque », sans rechargement.
 - ☐ Suppression d'une photo retire **original + retouchée** (pas d'orphelin visible).
 - ☐ `/idees` : filtres (statut/objectif/canal/type) ; « Rédiger » → `/creer` ; « Planifier » → drag vers une date crée le `calendar_post`.
 
