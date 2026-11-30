@@ -18,7 +18,11 @@ export async function deleteSavedIdea(idea: IdeaStateInput & { id: string; titre
     if (scope.column === "user_id") query = query.is("workspace_id", null);
     const { data } = await query;
     const twins = twinBriefIds((data || []) as { id: string; subject: string | null }[], idea.titre);
-    if (twins.length) await supabase.from("content_briefs").delete().in("id", twins);
+    if (twins.length) {
+      // L'idée est bien supprimée ; si la demande jumelle résiste, elle reviendra en « Pas terminé ».
+      const { error: twinError } = await supabase.from("content_briefs").delete().in("id", twins);
+      if (twinError) console.warn("Demande jumelle non supprimée", twinError);
+    }
   }
   return { error: null };
 }

@@ -34,6 +34,8 @@ import { AddIdeaDialog } from "@/components/calendar/CalendarIdeasSidebar";
 import { IdeaCover, readCover, TextCover } from "@/components/ideas/IdeaCover";
 import { forgetIdeaDrafts } from "@/hooks/use-flow-persistence";
 import { activityDateLabel, getIdeaPreview } from "@/lib/idea-card";
+import { buildTimeline, filterCounts, filterFromParam, matchesFilter, type TimelineFilter, type TimelineItem } from "@/lib/ideas-timeline";
+import { IdeasTimelineGrid, TimelineFilterChips } from "@/components/ideas/IdeasTimeline";
 
 
 /* ─── Types ─── */
@@ -74,10 +76,7 @@ const CANAL_OPTIONS: { id: string; label: string; icon: LucideIcon }[] = [
   { id: "pinterest", label: "Pinterest", icon: Pin },
 ];
 
-// Deux onglets seulement (retours du 26/11/2026) : ce qui reste à écrire, et ce
-// qui est déjà commencé ou fini. « Au calendrier » est une étiquette de carte.
-type IdeaView = "idees" | "contenus";
-const VIEW_TABS: { id: IdeaView; label: string }[] = [{ id: "idees", label: "Idées à développer" }, { id: "contenus", label: "Mes contenus" }];
+// Une seule liste (essai filmé du 30/11/2026), plus d'onglets : src/lib/ideas-timeline.ts.
 
 /** Un brief = les réponses déjà saisies dans Créer, reprises telles quelles. */
 interface SavedBrief {
@@ -106,9 +105,7 @@ function formatDate(iso: string, pattern = "d MMM yyyy"): string {
   return isNaN(d.getTime()) ? "" : fnsFormat(d, pattern, { locale: fr });
 }
 
-type ContentItem =
-  | { kind: "idea"; idea: SavedIdea; date: string }
-  | { kind: "brief"; brief: SavedBrief; date: string };
+type ContentItem = TimelineItem<SavedIdea, SavedBrief>;
 
 export default function IdeasPage() {
   const { user } = useAuth();
@@ -128,12 +125,8 @@ function IdeasInWorkspace() {
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState(false);
 
-  // Les anciens liens gardent leur sélection, sans changer les statuts en base.
-  const paramState = searchParams.get("etat");
-  const viewParam = searchParams.get("vue");
-  const askedView: IdeaView | null =
-    viewParam === "contenus" || viewParam === "calendar" || paramState === "created" || paramState === "in_progress" ? "contenus"
-    : viewParam === "idees" || paramState === "todo" ? "idees" : null;
+  // Les anciens liens (`vue=`, `etat=`) ouvrent la liste entière.
+  const [filter, setFilter] = useState<TimelineFilter>(() => filterFromParam(searchParams.get("filtre")));
   const [query, setQuery] = useState("");
   const [formatFilter, setFormatFilter] = useState("all");
   // 24 contenus d'abord (6 rangées) : un espace de test en compte près de 1 000.
@@ -189,43 +182,25 @@ function IdeasInWorkspace() {
   // Une demande dont la fiche (brouillon ou contenu commencé) existe déjà n'est pas montrée deux fois,
   // et le même sujet commencé plusieurs fois n'apparaît qu'une fois (la plus récente).
   const shownBriefs = useMemo(() => latestBySubject(briefsWithoutTwin(briefs, ideas.filter((i) => getIdeaState(i) !== "todo").map((i) => i.titre))), [briefs, ideas]);
-  const allTodo = useMemo(() => ideas.filter((i) => getIdeaState(i) === "todo"), [ideas]);
-  const allContents = useMemo<ContentItem[]>(() => [
-    ...ideas.filter((i) => getIdeaState(i) !== "todo").map((idea) => ({ kind: "idea" as const, idea, date: idea.updated_at || idea.created_at })),
-    ...shownBriefs.map((brief) => ({ kind: "brief" as const, brief, date: brief.created_at || "" })),
-  ], [ideas, shownBriefs]);
-  const viewCounts: Record<IdeaView, number> = { idees: allTodo.length, contenus: allContents.length };
-  // Sans demande précise dans l'adresse : les idées, sauf s'il n'y en a aucune.
-  const view: IdeaView = askedView ?? (!loading && allTodo.length === 0 && allContents.length > 0 ? "contenus" : "idees");
+  const timeline = useMemo(() => buildTimeline(ideas, shownBriefs), [ideas, shownBriefs]);
+  const counts = useMemo(() => filterCounts(timeline), [timeline]);
 
   const q = query.trim().toLocaleLowerCase("fr");
-  const todoIdeas = useMemo(() => {
-    let result = allTodo;
-    if (q) result = result.filter(i => [i.titre, i.notes, i.angle].filter(Boolean).join(" ").toLocaleLowerCase("fr").includes(q));
-    if (canalFilter !== "all") result = result.filter((i) => (i.canal || "instagram") === canalFilter);
-    // Celles du diagnostic en tête, dans leur ordre de naissance (choix I8, chantier S,
-    // 18/10/2026, comme sur /creer) ; puis les plus fraîches.
-    const diag = (i: SavedIdea) => i.source_module === "diagnostic" ? 0 : 1;
-    const time = (i: SavedIdea) => new Date(diag(i) === 0 ? i.created_at : i.updated_at || i.created_at).getTime();
-    return [...result].sort((a, b) => diag(a) - diag(b) || (diag(a) === 0 ? time(a) - time(b) : time(b) - time(a)));
-  }, [allTodo, q, canalFilter]);
-
-  /** Contenus et créations pas terminées, du plus récent au plus ancien.
-      Une création pas terminée n'a pas encore de canal : visible seulement sans filtre de canal. */
+  /** Toute la liste, la plus récente d'abord. Une création pas terminée n'a pas
+      encore de canal : visible seulement sans filtre de canal. */
   const contents = useMemo(() => {
-    let result = allContents;
-    if (q) result = result.filter((c) => (c.kind === "idea" ? [c.idea.titre, c.idea.notes, c.idea.angle, getIdeaPreview(c.idea).text].filter(Boolean).join(" ") : c.brief.subject || "").toLocaleLowerCase("fr").includes(q));
+    let result = timeline.filter((c) => matchesFilter(c, filter));
+    if (q) result = result.filter((c) => (c.kind === "idea" ? [c.idea.titre, c.idea.notes, c.idea.angle, getIdeaState(c.idea) !== "todo" ? getIdeaPreview(c.idea).text : ""].filter(Boolean).join(" ") : c.brief.subject || "").toLocaleLowerCase("fr").includes(q));
     if (canalFilter !== "all") result = result.filter((c) => c.kind === "idea" && (c.idea.canal || "instagram") === canalFilter);
     if (formatFilter !== "all") result = result.filter((c) => formatFamily(c.kind === "idea" ? c.idea.format : c.brief.format) === formatFilter);
-    const t = (c: ContentItem) => new Date(c.date).getTime() || 0;
-    return [...result].sort((a, b) => t(b) - t(a));
-  }, [allContents, q, canalFilter, formatFilter]);
+    return result;
+  }, [timeline, filter, q, canalFilter, formatFilter]);
   const formatChoices = useMemo(() => {
-    const present = new Set(allContents.map((c) => formatFamily(c.kind === "idea" ? c.idea.format : c.brief.format)));
+    const present = new Set(timeline.map((c) => formatFamily(c.kind === "idea" ? c.idea.format : c.brief.format)));
     return FORMAT_FAMILIES.filter((f) => present.has(f.id));
-  }, [allContents]);
-  const shownCount = view === "idees" ? todoIdeas.length : contents.length;
-  const filtering = !!q || canalFilter !== "all" || (view === "contenus" && formatFilter !== "all");
+  }, [timeline]);
+  const shownCount = contents.length;
+  const filtering = !!q || canalFilter !== "all" || formatFilter !== "all" || filter !== "tout";
 
   /** Reprend un brief là où il s'était arrêté : questions et réponses déjà remplies. */
   const handleResumeBrief = (brief: SavedBrief) => {
@@ -260,11 +235,13 @@ function IdeasInWorkspace() {
     toast.success("Supprimé");
   };
 
-  const changeTab = (nextView: IdeaView) => {
-    const next = new URLSearchParams(searchParams);
-    next.delete("etat");
-    next.set("vue", nextView);
-    setSearchParams(next, { replace: true });
+  const changeFilter = (next: TimelineFilter) => {
+    setFilter(next);
+    setShownLimit(PAGE);
+    const params = new URLSearchParams(searchParams);
+    params.delete("etat"); params.delete("vue");
+    if (next === "tout") params.delete("filtre"); else params.set("filtre", next);
+    setSearchParams(params, { replace: true });
   };
   const handleDelete = async (id: string) => {
     const { error } = await supabase.from("saved_ideas").delete().eq("id", id);
@@ -373,7 +350,7 @@ function IdeasInWorkspace() {
     );
   };
 
-  const totalCount = allTodo.length + allContents.length;
+  const totalCount = timeline.length;
 
   const deleteButton = (idea: SavedIdea) => (
     <DeleteIdeaDialog onConfirm={() => handleDelete(idea.id)}>
@@ -385,21 +362,19 @@ function IdeasInWorkspace() {
 
   const canalLabel = (idea: SavedIdea) => CANAL_OPTIONS.find((c) => c.id === (idea.canal || "instagram"))?.label || "Instagram";
 
-  /* Idée encore sans contenu : une carte titre, sans faux visuel (13/11/2026). */
+  /* Idée encore sans contenu : une carte blanche en pointillés, de la taille d'une
+     vignette, pour se lire « juste une idée » à côté des contenus (30/11/2026). */
   const renderTodo = (idea: SavedIdea, idx: number) => (
-    <li
-      key={idea.id}
-      className="relative flex flex-col justify-between gap-3 rounded-xl border border-border bg-card p-4 transition-shadow animate-fade-in hover:shadow-sm"
-      style={{ animationDelay: `${Math.min(idx, 10) * 0.04}s` }}
-    >
-      <div className="min-w-0 pr-6">
-        <p className="text-xs text-muted-foreground">{idea.format === "actu" ? "Actu à commenter" : "Idée"} · {canalLabel(idea)}{sourceLabel(idea.source_module, idea.format) && idea.format !== "actu" ? ` · ${sourceLabel(idea.source_module, idea.format)}` : ""}</p>
-        <h3 className="mt-1.5 font-body text-[15px] font-bold leading-snug text-foreground" title={cleanTitle(idea.titre)}>
-          <button onClick={() => openDetail(idea)} disabled={openingId === idea.id} aria-busy={openingId === idea.id} className="block w-full text-left disabled:cursor-wait"><span className="line-clamp-4 break-words hover:underline">{cleanTitle(idea.titre)}</span></button>
+    <li key={idea.id} data-testid="idea-todo-card" className="group relative flex min-w-0 flex-col animate-fade-in" style={{ animationDelay: `${Math.min(idx, 10) * 0.04}s` }}>
+      <div className="relative flex aspect-[4/5] flex-col justify-between gap-2 rounded-xl border-[1.5px] border-dashed border-primary/30 bg-card p-3 sm:p-4">
+        <p className="pr-7 text-xs font-semibold text-primary-text"><Lightbulb className="mr-1 inline h-3.5 w-3.5 -mt-0.5" aria-hidden="true" />Juste une idée</p>
+        <h3 className="font-display text-base leading-snug text-foreground sm:text-lg" title={cleanTitle(idea.titre)}>
+          <button onClick={() => openDetail(idea)} disabled={openingId === idea.id} aria-busy={openingId === idea.id} className="block w-full text-left disabled:cursor-wait"><span className="line-clamp-5 break-words hover:underline">{cleanTitle(idea.titre)}</span></button>
         </h3>
+        <div onClick={(e) => e.stopPropagation()}>{primaryAction(idea)}</div>
+        <div className="absolute top-1.5 right-1.5" onClick={(e) => e.stopPropagation()}>{deleteButton(idea)}</div>
       </div>
-      <div onClick={(e) => e.stopPropagation()}>{primaryAction(idea)}</div>
-      <div className="absolute top-2 right-2" onClick={(e) => e.stopPropagation()}>{deleteButton(idea)}</div>
+      <p className="mt-2 text-xs text-muted-foreground line-clamp-2">{[idea.format === "actu" ? "Actu à commenter" : formatLabel(idea.format, idea.canal), canalLabel(idea), sourceLabel(idea.source_module, idea.format) && idea.format !== "actu" ? sourceLabel(idea.source_module, idea.format) : "", activityDateLabel(idea.updated_at || idea.created_at)].filter(Boolean).join(" · ")}</p>
     </li>
   );
 
@@ -416,8 +391,8 @@ function IdeasInWorkspace() {
     // « Brouillon commencé (étape)… » (draftPreviewText). On écrit le sujet à la place.
     const creerDraft = /^Brouillon commencé \(/.test(preview.text || "");
     const badge = state === "created"
-      ? (idea.planned_date ? `Au calendrier le ${formatDate(idea.planned_date, "d MMM")}` : "Au calendrier")
-      : creerDraft || ideaContentLabel(idea) === "Brouillon à compléter" ? "Pas terminé" : null;
+      ? (idea.planned_date ? `📅 Au calendrier le ${formatDate(idea.planned_date, "d MMM")}` : "📅 Au calendrier")
+      : creerDraft || ideaContentLabel(idea) === "Brouillon à compléter" ? "Pas terminé" : "✓ Créé";
     return (
       <li key={idea.id} className="group relative flex min-w-0 flex-col animate-fade-in" style={{ animationDelay: `${Math.min(idx, 10) * 0.04}s` }}>
         <button onClick={() => openDetail(idea)} disabled={openingId === idea.id} tabIndex={-1} aria-hidden="true" className="relative block w-full rounded-xl text-left transition-shadow group-hover:shadow-md disabled:cursor-wait">
@@ -467,7 +442,7 @@ function IdeasInWorkspace() {
         <div className="flex flex-col gap-3 mb-1 sm:flex-row sm:items-start sm:justify-between">
           <div>
             <h1 className="font-display text-2xl sm:text-3xl font-bold text-foreground">Mes idées</h1>
-            <p className="text-base text-muted-foreground mt-1">Tes idées à développer et les contenus que tu as créés.</p>
+            <p className="text-base text-muted-foreground mt-1">Tout ce que tu as noté ou créé, du plus récent au plus ancien.</p>
           </div>
           <Button
             onClick={() => setAddOpen(true)}
@@ -476,14 +451,7 @@ function IdeasInWorkspace() {
             <Plus className="h-4 w-4" strokeWidth={2} /> Noter une idée
           </Button>
         </div>
-        <div className="mt-5 flex gap-7 border-b border-border" role="tablist" aria-label="Mes idées">
-          {VIEW_TABS.map(tab => (
-            <button key={tab.id} type="button" role="tab" aria-selected={view === tab.id} data-testid={`ideas-tab-${tab.id}`} onClick={() => changeTab(tab.id)}
-              className={`-mb-px border-b-[3px] py-2.5 text-[15px] font-semibold whitespace-nowrap transition-colors sm:text-base ${view === tab.id ? "border-bordeaux text-bordeaux" : "border-transparent text-muted-foreground hover:text-foreground"}`}>
-              {tab.label}{!loading && <span className="ml-1.5 font-normal tabular-nums">{viewCounts[tab.id]}</span>}
-            </button>
-          ))}
-        </div>
+        <div className="mt-5"><TimelineFilterChips value={filter} counts={counts} loading={loading} onChange={changeFilter} /></div>
         <div className="py-5 space-y-3">
           <div className="flex flex-wrap gap-3 items-center">
             <input type="search" aria-label="Rechercher dans mes idées" value={query} onChange={e => setQuery(e.target.value)} placeholder="Retrouver un sujet…" className="flex-1 min-w-[180px] basis-full sm:basis-auto rounded-xl border border-border bg-card px-4 py-2 text-sm" />
@@ -491,13 +459,13 @@ function IdeasInWorkspace() {
               <option value="all">Tous les canaux</option>
               {CANAL_OPTIONS.map(c => <option key={c.id} value={c.id}>{c.label}</option>)}
             </select>
-            {view === "contenus" && formatChoices.length > 1 && <select value={formatFilter} onChange={e => setFormatFilter(e.target.value)} aria-label="Filtrer par format" className="text-sm bg-card border border-border rounded-xl px-3 py-2 max-w-full">
+            {formatChoices.length > 1 && <select value={formatFilter} onChange={e => setFormatFilter(e.target.value)} aria-label="Filtrer par format" className="text-sm bg-card border border-border rounded-xl px-3 py-2 max-w-full">
               <option value="all">Tous les formats</option>
               {formatChoices.map(f => <option key={f.id} value={f.id}>{f.label}</option>)}
             </select>}
           </div>
           {(loading || filtering) && <p className="text-xs text-muted-foreground" data-testid="ideas-summary">{loading ? "Chargement…" : `${shownCount} résultat${shownCount > 1 ? "s" : ""}`}</p>}
-          {view === "contenus" && canalFilter !== "all" && shownBriefs.length > 0 && <p className="text-xs text-muted-foreground">Les contenus pas terminés n’ont pas encore de canal : ils sont visibles dans <button onClick={() => setCanalFilter("all")} className="underline">Tous les canaux</button>.</p>}
+          {canalFilter !== "all" && shownBriefs.length > 0 && <p className="text-xs text-muted-foreground">Les contenus pas terminés n’ont pas encore de canal : ils sont visibles dans <button onClick={() => setCanalFilter("all")} className="underline">Tous les canaux</button>.</p>}
         </div>
         {!loading && loadError && <div role="alert" className="rounded-xl border border-border bg-muted p-4 mb-4 text-sm"><p>Une partie de tes idées ou de tes contenus n’a pas pu être chargée. La liste peut être incomplète.</p><button onClick={fetchIdeas} className="underline mt-2">Réessayer</button></div>}
 
@@ -508,28 +476,16 @@ function IdeasInWorkspace() {
           </div>
         ) : shownCount === 0 ? (
           !loadError && <EmptyState
-            title={filtering ? "Aucun résultat avec ces filtres" : view === "contenus" ? "Aucun contenu créé pour le moment" : totalCount ? "Toutes tes idées ont déjà leur contenu" : "Une idée peut commencer par quelques mots"}
-            body={filtering ? "Tes autres idées et contenus restent disponibles." : view === "contenus" ? "Tes contenus arrivent ici dès que tu en crées un." : "Note un sujet, une question entendue ou ce que tu aimerais raconter."}
-            action={filtering ? <Button variant="outline" onClick={() => { setQuery(""); setCanalFilter("all"); setFormatFilter("all"); }}>Enlever les filtres</Button> : <Button onClick={() => setAddOpen(true)}>Noter une idée</Button>}
+            title={filtering ? "Aucun résultat avec ces filtres" : "Une idée peut commencer par quelques mots"}
+            body={filtering ? "Tes autres idées et contenus restent disponibles." : "Note un sujet, une question entendue ou ce que tu aimerais raconter."}
+            action={filtering ? <Button variant="outline" onClick={() => { setQuery(""); setCanalFilter("all"); setFormatFilter("all"); changeFilter("tout"); }}>Enlever les filtres</Button> : <Button onClick={() => setAddOpen(true)}>Noter une idée</Button>}
           />
-        ) : view === "idees" ? (
-          <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3" data-testid="ideas-todo-list">
-            {todoIdeas.map(renderTodo)}
-          </ul>
         ) : (
-          <ul className="grid grid-cols-2 gap-x-4 gap-y-6 sm:grid-cols-3 lg:grid-cols-4" data-testid="ideas-list">
-            {contents.slice(0, shownLimit).map((c, idx) => c.kind === "brief" ? renderBrief(c.brief) : renderContent(c.idea, idx))}
-          </ul>
-        )}
-        {!loading && view === "contenus" && contents.length > shownLimit && (
-          <div className="mt-8 flex justify-center">
-            <Button variant="outline" className="rounded-pill" data-testid="ideas-more" onClick={() => setShownLimit((n) => n + PAGE)}>
-              Voir les contenus plus anciens ({contents.length - shownLimit})
-            </Button>
-          </div>
+          <IdeasTimelineGrid items={contents} limit={shownLimit} onMore={() => setShownLimit((n) => n + PAGE)}
+            renderItem={(c, idx) => c.kind === "brief" ? renderBrief(c.brief) : getIdeaState(c.idea) === "todo" ? renderTodo(c.idea, idx) : renderContent(c.idea, idx)} />
         )}
 
-        <AddIdeaDialog open={addOpen} onOpenChange={setAddOpen} onAdded={() => { fetchIdeas(); changeTab("idees"); }} />
+        <AddIdeaDialog open={addOpen} onOpenChange={setAddOpen} onAdded={() => { fetchIdeas(); if (filter !== "tout" && filter !== "idees") changeFilter("tout"); }} />
 
         {/* Fiche détail */}
         <Dialog open={!!selectedIdea} onOpenChange={(open) => { if (!open) closeDetail(); }}>
