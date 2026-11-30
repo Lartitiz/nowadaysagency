@@ -764,7 +764,6 @@ L'IA cherche les actus de la semaine dont tout le monde parle et te montre comme
                   ? "Tu as masqué toutes les actus."
                   : `Aucune actu ${filter === "globale" ? "grand public" : "de ton secteur"} à afficher.`}
               </p>
-              {filter === "niche" && hidden.size < actus.length && <ChercherSecteurBouton workspaceId={workspaceId} actus={actus} seenUrlsRef={seenUrlsRef} onAjout={(liste, premier) => { setActus(liste); liste.slice(premier, premier + PRECOMPUTE_COUNT).forEach((a, i) => setTimeout(() => fetchPrimaryAngle(premier + i, a), i * 600)); }} />}
               <Button variant="ghost" size="sm" onClick={() => { setFilter("all"); setHidden(new Set()); }}>
                 Tout réafficher
               </Button>
@@ -1014,6 +1013,7 @@ L'IA cherche les actus de la semaine dont tout le monde parle et te montre comme
               </Button>
             </div>
           )}
+          {filter === "niche" && hidden.size < actus.length && <div className="flex justify-center"><ChercherSecteurBouton workspaceId={workspaceId} actus={actus} seenUrlsRef={seenUrlsRef} onAjout={(liste, premier) => { setActus(liste); liste.slice(premier, premier + PRECOMPUTE_COUNT).forEach((a, i) => setTimeout(() => fetchPrimaryAngle(premier + i, a), i * 600)); }} /></div>}
         </>
       )}
     </div>
