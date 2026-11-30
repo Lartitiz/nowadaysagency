@@ -58,6 +58,9 @@ it('une idée de vidéo LinkedIn se lit « Vidéo », jamais « Reel » (en-têt
  render(<IdeaDetailSheet idea={{...idea, format:'reel', content_draft:null, content_data:null}} open onOpenChange={vi.fn()} onUpdated={vi.fn()} onPlanned={vi.fn()}/>);
  expect(screen.getAllByText('🎬 Vidéo').length).toBe(2);
  expect(screen.queryByText(/Reel/)).toBeNull();
+ // La pastille du post LinkedIn nomme un format, pas un réseau.
+ expect(screen.getByText('💼 Post LinkedIn')).toBeTruthy();
+ expect(screen.queryByText('💼 LinkedIn')).toBeNull();
 });
 it('une idée de reel Instagram garde le mot « Reel »', () => {
  render(<IdeaDetailSheet idea={{...idea, format:'reel', canal:'instagram', content_draft:null, content_data:null}} open onOpenChange={vi.fn()} onUpdated={vi.fn()} onPlanned={vi.fn()}/>);

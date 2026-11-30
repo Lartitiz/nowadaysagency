@@ -365,7 +365,7 @@ export function AddIdeaDialog({ open, onOpenChange, onAdded }: { open: boolean; 
     { id: "carousel", label: "🎠 Carrousel" },
     { id: "reel", label: "🎬 Reel" },
     { id: "story", label: "📱 Story" },
-    { id: "linkedin", label: "💼 LinkedIn" },
+    { id: "linkedin", label: "💼 Post LinkedIn" },
   ];
 
   const OBJ_OPTIONS = [
