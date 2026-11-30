@@ -20,11 +20,14 @@ export default function OnboardingProgress({ step, totalSteps, progress, onBack 
         </div>
       )}
 
-      {/* Back button */}
+      {/* Back button — au téléphone, dans le flux au-dessus de l'écran : posé en
+          `fixed`, il chevauchait le titre sur les petits écrans (360 px, vu le
+          30/11/2026) et flottait par-dessus les champs en défilant. */}
       {step > 0 && step < totalSteps - 1 && (
         <button
+          type="button"
           onClick={onBack}
-          className="fixed top-5 left-16 z-40 text-muted-foreground hover:text-foreground text-sm flex items-center gap-1 transition-colors"
+          className="relative z-40 self-start ml-6 mt-5 sm:fixed sm:top-5 sm:left-16 sm:m-0 text-muted-foreground hover:text-foreground text-sm flex items-center gap-1 transition-colors"
         >
           <ArrowLeft className="h-4 w-4" /> Revenir à l'étape précédente
         </button>
