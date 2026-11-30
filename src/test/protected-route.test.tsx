@@ -20,6 +20,7 @@ const mocks = vi.hoisted(() => ({
   demo: { isDemoMode: false },
   location: { pathname: "/dashboard" },
   resolveOnboardingStatus: vi.fn(async () => "done" as "done" | "needs" | "unknown"),
+  ensureProfileRow: vi.fn(async () => {}),
 }));
 
 vi.mock("react-router-dom", () => ({
@@ -30,6 +31,9 @@ vi.mock("@/contexts/AuthContext", () => ({ useAuth: () => mocks.auth }));
 vi.mock("@/contexts/DemoContext", () => ({ useDemoContext: () => mocks.demo }));
 vi.mock("@/lib/onboarding-status", () => ({
   resolveOnboardingStatus: (...args: unknown[]) => mocks.resolveOnboardingStatus(...(args as [])),
+}));
+vi.mock("@/lib/ensure-profile-row", () => ({
+  ensureProfileRow: (...args: unknown[]) => mocks.ensureProfileRow(...(args as [])),
 }));
 vi.mock("@/components/AppHeader", () => ({ default: () => <div data-testid="app-header" /> }));
 vi.mock("@/components/demo/DemoBanner", () => ({ default: () => <div data-testid="demo-banner" /> }));
@@ -55,6 +59,7 @@ beforeEach(() => {
   mocks.demo.isDemoMode = false;
   mocks.location.pathname = "/dashboard";
   mocks.resolveOnboardingStatus.mockResolvedValue("done");
+  mocks.ensureProfileRow.mockImplementation(async () => {});
 });
 
 describe("ProtectedRoute — redirection /login", () => {
@@ -138,6 +143,36 @@ describe("ProtectedRoute — gating onboarding", () => {
     await waitFor(() => {
       expect(screen.getByTestId("children")).toBeInTheDocument();
     });
+    expect(screen.queryByTestId("navigate")).not.toBeInTheDocument();
+  });
+
+  // Inscription par Google (30/11/2026) : elle revient sur « / » sans le
+  // marqueur d'inscription fraîche, sa ligne profiles est créée à la volée
+  // (ensureProfileRow) 1 à 3 s plus tard et user_plan_config n'existe pas
+  // encore. Le 1er contrôle lisait « unknown » et la laissait sur l'accueil,
+  // sans questionnaire : 2 inscriptions Google sur 2 en novembre.
+  it("statut \"unknown\" : attend la création de la fiche puis redirige vers /onboarding (inscription Google)", async () => {
+    let fiche: () => void = () => {};
+    mocks.ensureProfileRow.mockImplementation(() => new Promise<void>((r) => { fiche = r; }));
+    mocks.resolveOnboardingStatus.mockResolvedValueOnce("unknown").mockResolvedValueOnce("needs");
+    renderProtected();
+    await waitFor(() => expect(mocks.ensureProfileRow).toHaveBeenCalledWith({ id: "u1" }));
+    // Tant que la fiche n'est pas créée, la page n'est pas affichée.
+    expect(screen.queryByTestId("children")).not.toBeInTheDocument();
+    await act(async () => { fiche(); });
+    await waitFor(() => {
+      expect(screen.getByTestId("navigate")).toHaveAttribute("data-to", "/onboarding");
+    });
+    expect(mocks.resolveOnboardingStatus).toHaveBeenCalledTimes(2);
+  });
+
+  it("statut \"unknown\" deux fois : laisse passer après une seule nouvelle vérification", async () => {
+    mocks.resolveOnboardingStatus.mockResolvedValue("unknown");
+    renderProtected();
+    await waitFor(() => {
+      expect(screen.getByTestId("children")).toBeInTheDocument();
+    });
+    expect(mocks.resolveOnboardingStatus).toHaveBeenCalledTimes(2);
     expect(screen.queryByTestId("navigate")).not.toBeInTheDocument();
   });
 

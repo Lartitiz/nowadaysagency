@@ -3,6 +3,7 @@ import { useDemoContext } from "@/contexts/DemoContext";
 import { Navigate, useLocation } from "react-router-dom";
 import { ReactNode, useEffect, useRef, useState } from "react";
 import { resolveOnboardingStatus } from "@/lib/onboarding-status";
+import { ensureProfileRow } from "@/lib/ensure-profile-row";
 import { useAppTabTitle } from "@/hooks/use-app-tab-title";
 
 import AppHeader from "@/components/AppHeader";
@@ -103,10 +104,23 @@ export default function ProtectedRoute({ children }: { children: ReactNode }) {
 
     const check = async () => {
       try {
-        const status = await resolveOnboardingStatus({
+        let status = await resolveOnboardingStatus({
           profileUserId: user.id,
           planConfigUserId: user.id,
         });
+        // Inscription par Google (30/11/2026) : pas de marqueur d'inscription
+        // fraîche, ligne profiles créée à la volée par ensureProfileRow 1 à 3 s
+        // APRÈS l'arrivée, user_plan_config pas encore là → « unknown » → la
+        // nouvelle venue restait sur l'accueil, sans questionnaire. On attend
+        // la création de la fiche (promesse partagée avec AuthContext, une
+        // seule lecture si elle existe déjà) puis on revérifie UNE fois.
+        if (status === "unknown") {
+          await ensureProfileRow(user);
+          status = await resolveOnboardingStatus({
+            profileUserId: user.id,
+            planConfigUserId: user.id,
+          });
+        }
         ranWithTokenRef.current = true;
 
         switch (status) {
