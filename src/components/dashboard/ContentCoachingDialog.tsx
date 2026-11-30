@@ -225,14 +225,15 @@ function ScopedCoach({ open, onOpenChange, onSelect, initialChannel, initialForm
         <div className="space-y-4">{cards.map(card => "draft" in card ? <DraftCard key={`draft-${card.slot}`} draft={card.draft} writing={progress?.stage === "writing"} /> : <article key={card.id} className="min-w-0 rounded-2xl border border-border bg-card p-4 sm:p-5 space-y-3">
           <SpringBadge spring={card.idea.spring} />
           <h3 className="font-display text-lg leading-snug text-foreground break-words">{card.idea.subject}</h3>
-          <p className="text-sm leading-relaxed">{card.idea.insight}</p>
-          <p className="text-sm text-muted-foreground leading-relaxed">{card.idea.reader_benefit}</p>
-          {card.idea.share_reason && <p className="flex gap-2 rounded-xl bg-accent/30 px-3 py-2 text-sm leading-relaxed"><span aria-hidden="true">💌</span><span><strong>Pourquoi on l'enverra : </strong>{card.idea.share_reason}</span></p>}
+          {/* Loom du 30/11/2026 : la question vient AVANT l'analyse, qui s'écrit autour de ta réponse. */}
           {card.idea.ask && <div className="rounded-xl border-2 border-dashed border-secondary bg-muted/60 p-3 space-y-1.5">
             <p className="text-sm font-semibold text-secondary-foreground">Il me faut ta vraie réponse</p>
             <label className="block text-sm text-muted-foreground">Je n'invente rien à ta place. {card.idea.ask.question}
               <Textarea value={answers[card.id] || ""} onChange={e => setAnswers(a => ({ ...a, [card.id]: e.target.value }))} maxLength={1000} rows={2} placeholder={card.idea.ask.placeholder || "Ta réponse en une ou deux phrases"} className="mt-1.5 bg-background text-foreground" /></label>
           </div>}
+          <p className="text-sm leading-relaxed">{card.idea.insight}</p>
+          <p className="text-sm text-muted-foreground leading-relaxed">{card.idea.reader_benefit}</p>
+          {card.idea.share_reason && <p className="flex gap-2 rounded-xl bg-accent/30 px-3 py-2 text-sm leading-relaxed"><span aria-hidden="true">💌</span><span><strong>Pourquoi on l'enverra : </strong>{card.idea.share_reason}</span></p>}
           <details className="text-sm"><summary className="cursor-pointer font-medium text-primary">Voir l'analyse et le développement</summary><div className="mt-3 space-y-3 leading-relaxed">
             <p>{card.idea.mechanism}</p><ol className="list-decimal pl-5 space-y-1">{card.idea.outline.map((line, i) => <li key={i}>{line}</li>)}</ol>
             <p><strong>Pour l'illustrer : </strong>{card.idea.example}</p><p><strong>La nuance : </strong>{card.idea.nuance}</p>
@@ -262,6 +263,7 @@ function DraftCard({ draft, writing }: { draft: Draft; writing: boolean }) {
     <p className="text-xs font-medium text-primary flex items-center gap-1.5"><Loader2 className="h-3.5 w-3.5 animate-spin" />{f.subject ? "En cours d'écriture…" : writing ? "J'écris l'idée…" : "Piste trouvée"}</p>
     <h3 className={`font-display text-lg leading-snug break-words ${f.subject ? "text-foreground" : "text-muted-foreground"}`}>{f.subject || draft.piste}</h3>
     {f.insight && <p className="text-sm leading-relaxed">{f.insight}</p>}
-    {f.reader_benefit ? <p className="text-sm text-muted-foreground leading-relaxed">{f.reader_benefit}</p> : f.mechanism && <p className="text-sm text-muted-foreground leading-relaxed line-clamp-4">{f.mechanism}</p>}
+    {/* 30/11/2026 : plus le brouillon brut de l'explication (« 1) Ce public… ») pendant l'écriture. */}
+    {f.reader_benefit && <p className="text-sm text-muted-foreground leading-relaxed">{f.reader_benefit}</p>}
   </article>;
 }

@@ -1,5 +1,5 @@
 import { assertEquals, assert, assertRejects } from "https://deno.land/std@0.224.0/assert/mod.ts";
-import { generateDeepIdeas } from "./pipeline.ts";
+import { generateDeepIdeas, IDEA_EDITORIAL_RULES } from "./pipeline.ts";
 import { extractIdeaSources } from "./research.ts";
 const idea = { subject: "Un détail d'usage", angle: "Analyse", insight: "Une distinction précise", mechanism: "Un mécanisme expliqué", reader_benefit: "Choisir selon son besoin", outline: ["Montrer", "Expliquer"], example: "Un exemple fictif", nuance: "Une limite concrète", grounding: "Un public précis", objective_tag: "credibilite", source_ids: [], to_verify: [] };
 Deno.test("direct subjectless entry researches internally and formulates 4 developed ideas", async () => {
@@ -168,4 +168,12 @@ Deno.test("the idea title is asked in everyday words, the stake is written befor
   assert(writer.indexOf('"enjeu_pour_tous"') > 0 && writer.indexOf('"enjeu_pour_tous"') < writer.lastIndexOf('"subject"'), "the stake is written before the title");
   assertEquals(result.ideas.length, 4);
   assert(!JSON.stringify(result.ideas).includes("enjeu_pour_tous") && !JSON.stringify(events).includes("enjeu_pour_tous"));
+});
+
+// Loom du 30/11/2026 : « Laetitia n'affiche ni chrono… sur son offre binôme » écrit à la
+// 3e personne, et affirmé avant sa réponse à « Il me faut ta vraie réponse ».
+Deno.test("ideas speak to her in « tu » and never state the fact they ask her to confirm", () => {
+  assert(IDEA_EDITORIAL_RULES.includes("À QUI TU ÉCRIS"));
+  assert(IDEA_EDITORIAL_RULES.includes("Jamais son prénom"));
+  assert(IDEA_EDITORIAL_RULES.includes("hypothèse à confirmer"));
 });
