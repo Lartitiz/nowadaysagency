@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { calendarPlacementLabel, getIdeaState, formatLabel, sourceLabel } from "@/lib/idea-state";
+import { canalAfterFormatChange, calendarPlacementLabel, getIdeaState, formatLabel, sourceLabel } from "@/lib/idea-state";
 
 describe("getIdeaState — trois états lisibles", () => {
   it("une idée du diagnostic, sans contenu, est « à faire »", () => {
@@ -65,5 +65,22 @@ describe("libellés", () => {
     const label = calendarPlacementLabel("17 sept.");
     expect(label).toBe("prévu au calendrier le 17 sept.");
     expect(label).not.toContain("programm");
+  });
+});
+
+describe("canalAfterFormatChange (fiche d'idée)", () => {
+  const li = { format: "reel", canal: "linkedin" };
+  it("une idée LinkedIn reste sur LinkedIn pour un carrousel ou une vidéo", () => {
+    expect(canalAfterFormatChange(li, "carousel")).toBe("linkedin");
+    expect(canalAfterFormatChange({ format: "carousel", canal: "linkedin" }, "reel")).toBe("linkedin");
+    expect(canalAfterFormatChange(li, "linkedin")).toBe("linkedin");
+    expect(canalAfterFormatChange(li, "reel")).toBe("linkedin");
+  });
+  it("post et story restent des formats Instagram, une idée Instagram ne bouge pas", () => {
+    expect(canalAfterFormatChange(li, "story")).toBe("instagram");
+    expect(canalAfterFormatChange(li, "post")).toBe("instagram");
+    expect(canalAfterFormatChange({ format: "post", canal: "instagram" }, "reel")).toBe("instagram");
+    expect(canalAfterFormatChange({ format: "post", canal: null }, "post")).toBe("instagram");
+    expect(canalAfterFormatChange({ format: "post", canal: "instagram" }, "linkedin")).toBe("linkedin");
   });
 });

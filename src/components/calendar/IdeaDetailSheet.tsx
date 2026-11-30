@@ -3,6 +3,7 @@ import { creerDraftOf } from "@/features/creer/creer-draft-idea";
 import { reelSectionTitle } from "../../../supabase/functions/_shared/reel-caption";
 import { calendarSaveError } from '@/lib/calendar-persistence';
 import { resumeIdea } from '@/lib/resume-idea';
+import { canalAfterFormatChange } from "@/lib/idea-state";
 import { useState, useEffect, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
@@ -120,7 +121,7 @@ export function IdeaDetailSheet({ idea, open, onOpenChange, onUpdated, onPlanned
       // Ne pas transformer un contenu structuré (ou absent) en texte vide
       // lorsqu'on modifie uniquement son titre, son format ou ses notes.
       ...(contentDraft !== renderIdeaDraft(idea.content_draft, idea.format) ? { content_draft: contentDraft } : {}),
-      canal: ideaFormat === idea.format ? idea.canal || "instagram" : ideaFormat === "linkedin" ? "linkedin" : "instagram",
+      canal: canalAfterFormatChange(idea, ideaFormat),
     }).eq("id", idea.id).select("*").single();
     if (error || !data) {
       const failure = error || new Error("Idée inaccessible. Réessaie après avoir rouvert le calendrier.");
@@ -229,8 +230,8 @@ export function IdeaDetailSheet({ idea, open, onOpenChange, onUpdated, onPlanned
   };
 
   // En-tête de contexte glanceable (aligné sur l'éditeur de post)
-  // Une vidéo gardée pour LinkedIn : le format `reel` se lit « Vidéo », pas « Reel ».
-  const formatOptions = idea?.canal === "linkedin" && idea.format === "reel" ? FORMAT_OPTIONS.map((f) => (f.id === "reel" ? { ...f, label: "🎬 Vidéo" } : f)) : FORMAT_OPTIONS;
+  // Idée gardée pour LinkedIn : le format `reel` y est une vidéo, il se lit « Vidéo », pas « Reel ».
+  const formatOptions = idea?.canal === "linkedin" ? FORMAT_OPTIONS.map((f) => (f.id === "reel" ? { ...f, label: "🎬 Vidéo" } : f)) : FORMAT_OPTIONS;
   const formatLabel = (formatOptions.find((f) => f.id === ideaFormat) || formatOptions[0]).label;
   const objectifLabel = OBJ_OPTIONS.find((o) => o.id === objective)?.label;
   const contextHeader = (
