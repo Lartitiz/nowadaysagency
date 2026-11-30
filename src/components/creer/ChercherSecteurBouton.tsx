@@ -46,7 +46,7 @@ export default function ChercherSecteurBouton({ workspaceId, actus, seenUrlsRef,
   };
   return (
     <Button size="sm" onClick={chercher} disabled={loading} className="gap-1.5" data-testid="newsjacking-chercher-secteur">
-      {loading ? <><Loader2 className="h-3.5 w-3.5 animate-spin" /> Je cherche l'actu de ton métier… (environ 40 s)</> : "🎯 Chercher dans mon secteur"}
+      {loading ? <><Loader2 className="h-3.5 w-3.5 animate-spin" /> Je cherche l'actu de ton métier… (environ 40 s)</> : (actus.some((a) => a.type === "niche") ? "🎯 Plus d'actus de mon secteur · 3 crédits" : "🎯 Chercher dans mon secteur · 3 crédits")}
     </Button>
   );
 }

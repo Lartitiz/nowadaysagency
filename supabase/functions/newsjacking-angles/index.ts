@@ -6,6 +6,7 @@ import { checkRateLimit, rateLimitResponse } from "../_shared/rate-limiter.ts";
 import { isDemoUser } from "../_shared/guard-demo.ts";
 import { getUserContext, formatContextForAI, CONTEXT_PRESETS } from "../_shared/user-context.ts";
 import { callAnthropic, getModelForAction, AnthropicError, type AnthropicTool, type UsageSink } from "../_shared/anthropic.ts";
+import { elider } from "./elision.ts";
 
 const AXE_LABELS: Record<string, string> = {
   // Nouveaux axes (micro-phénomènes culturels)
@@ -337,7 +338,7 @@ Renvoie EXACTEMENT ${expectedCount} angle${expectedCount > 1 ? "s" : ""}${expect
         description: typeof a.description === "string" ? a.description.trim() : "",
         format_suggere: ALLOWED_FORMATS.has(a.format_suggere) ? a.format_suggere : "post",
         // Question de l'étape Précisions reliée au sujet (Loom du 30/11/2026). Facultative : l'écran a un repli.
-        ...(typeof a.question === "string" && a.question.trim().endsWith("?") ? { question: a.question.trim().slice(0, 220) } : {}),
+        ...(typeof a.question === "string" && a.question.trim().endsWith("?") ? { question: elider(a.question.trim()).slice(0, 220) } : {}),
       }))
       .filter((a: any) => a.hook && a.description);
 

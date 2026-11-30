@@ -260,8 +260,8 @@ export function garantirSecteur(actus: any[], secteur: { titre?: string; resume?
     const actu = {
       titre: strip(s.titre || "").slice(0, 140), resume: strip(s.resume || ""), source: s.source || "", source_url: s.source_url,
       date_publication: dateIso(s.date_publication), type: "niche", famille: "quotidien", evenement: strip(s.titre || "").slice(0, 80),
-      axe: "actu_connectable", ton: "entre_deux", force_pont: "moyen", lien: "direct", faits_cles: [],
-      pertinence: "Actu de ton métier cette semaine : ton regard de professionnelle a sa place ici, dis ce que ça change pour tes clientes.",
+      axe: "actu_connectable", ton: "entre_deux", force_pont: "fort", lien: "direct", faits_cles: [],
+      pertinence: "Actu de ton métier : dis à tes clientes ce que ça change pour elles, avec ton regard de professionnelle.",
     };
     if (liste.length >= 5) {
       const i = [...liste.keys()].reverse().find((k) => liste[k]?.type !== "niche" && liste[k]?.lien === "piste") ?? [...liste.keys()].reverse().find((k) => liste[k]?.type !== "niche");

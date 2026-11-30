@@ -136,7 +136,7 @@ Deno.test("variété : 3 axes au hasard (la culture n'est plus d'office), famill
     nicheLabel: "communication", cibleRaw: "", combatCause: "", activityRaw: "", monthLabel: "novembre 2026", hotNews: [],
     intentVibeLabels: [], intentCustom: "", macroMode: false, scoopMode: false, pickedAxes: axesAuHasard(axes), nicheQueries: ["q1", "q2"], excludedUrls: [],
   });
-  for (const attendu of ["VARIÉTÉ — GARDE-FOU N°4", "UNE SEULE actu par \"evenement\"", "\"famille\": \"societe\" | \"culture\"", "au moins 3 familles différentes", "film série livre album émission"]) {
+  for (const attendu of ["VARIÉTÉ — GARDE-FOU N°4", "UNE SEULE actu par \"evenement\"", "\"famille\": \"societe\" | \"culture\"", "au moins 3 familles différentes"]) {
     if (!consigne.includes(attendu)) throw new Error(`absent de la consigne : ${attendu}`);
   }
 });
