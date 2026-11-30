@@ -1,4 +1,3 @@
-import { CalendarIcon } from "lucide-react";
 import { format } from "date-fns";
 import { fr } from "date-fns/locale";
 
@@ -31,8 +30,7 @@ export function CalendarEmptyPeriod({
   // invite à créer un contenu qui existe déjà mais qui est masqué.
   if (filtersActive) {
     return (
-      <div className="rounded-xl border border-dashed border-border p-6 text-center">
-        <CalendarIcon className="mx-auto mb-2 h-7 w-7 text-muted-foreground/40" aria-hidden="true" />
+      <div data-empty-period className="rounded-xl border border-dashed border-border px-4 py-2 text-center">
         <p className="text-sm text-muted-foreground">
           Aucun contenu ne correspond à tes filtres {periodLabel}. Enlève un filtre pour voir le reste.
         </p>
@@ -45,13 +43,13 @@ export function CalendarEmptyPeriod({
     : null;
 
   return (
-    <div className="rounded-xl border border-dashed border-border p-6 text-center">
-      <CalendarIcon className="mx-auto mb-2 h-7 w-7 text-muted-foreground/40" aria-hidden="true" />
-      <p className="text-sm text-muted-foreground">
-        Rien de prévu {periodLabel}. {isMobile ? "Touche" : "Clique"} <span className="font-semibold text-foreground">＋</span> sur un jour pour planifier un contenu 🌸
+    // Une ligne, pas un grand encadré : on vient voir le calendrier (essai filmé du 30/11/2026).
+    <div data-empty-period className="rounded-xl border border-dashed border-border px-4 py-2 text-center text-sm text-muted-foreground flex flex-wrap items-center justify-center gap-x-3 gap-y-1">
+      <p>
+        Rien de prévu {periodLabel}. {isMobile ? "Touche" : "Clique"} <span className="font-semibold text-foreground">＋</span> sur un jour pour planifier un contenu.
       </p>
       {nearestOutsidePost && nearestLabel && (
-        <p className="mt-3 text-sm text-muted-foreground">
+        <p>
           {nearestOutsidePost.direction === "future" ? "Ton prochain contenu est le " : "Ton dernier contenu était le "}
           <span className="font-medium text-foreground">{nearestLabel}</span>.{" "}
           {onJumpToDate && (

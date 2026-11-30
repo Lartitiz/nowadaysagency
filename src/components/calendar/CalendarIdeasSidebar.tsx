@@ -5,7 +5,7 @@ import { useDemoContext } from "@/contexts/DemoContext";
 
 import { useWorkspaceFilter, useWorkspaceId } from "@/hooks/use-workspace-query";
 import { supabase } from "@/integrations/supabase/client";
-import { GripVertical, Trash2, CalendarIcon, Undo2, Search, X, Loader2 } from "lucide-react";
+import { CalendarIcon, Undo2, Search, X, Loader2 } from "lucide-react";
 import { useDraggable, useDroppable } from "@dnd-kit/core";
 import { InputWithVoice as Input } from "@/components/ui/input-with-voice";
 import { TextareaWithVoice as Textarea } from "@/components/ui/textarea-with-voice";
@@ -22,7 +22,8 @@ import { getIdeaState, ideaContentLabel, formatLabel } from "@/lib/idea-state";
 import { planSavedIdea } from "@/lib/idea-calendar-persistence";
 import { readIdeaSummaries } from "@/lib/saved-idea-summaries";
 import { calendarSaveError } from "@/lib/calendar-persistence";
-import { forgetIdeaDrafts } from "@/hooks/use-flow-persistence";
+import { deleteSavedIdea } from "@/lib/delete-saved-idea";
+import { useConfirm } from "@/components/ui/confirm-dialog";
 
 export interface SavedIdea {
   id: string;
@@ -145,14 +146,26 @@ function IdeasInWorkspace({ onIdeaPlanned, onIdeaClick, isMobile, onCollapse, re
     return result;
   }, [ideas, filter, searchQuery, sortBy]);
 
-  const handleDeleteIdea = async (id: string) => {
-    const { error } = await supabase.from("saved_ideas").delete().eq("id", id);
+  // Croix sur chaque carte, ordinateur comme téléphone (essai filmé du 30/11/2026).
+  // Une question avant d'effacer : la carte peut porter un contenu déjà écrit.
+  const confirm = useConfirm();
+  const handleDeleteIdea = async (idea: SavedIdea) => {
+    const written = getIdeaState(idea) !== "todo";
+    const ok = await confirm({
+      title: "Supprimer cette idée ?",
+      description: written ? "Le contenu déjà écrit pour cette idée sera supprimé aussi." : "Elle disparaîtra aussi de Mes idées.",
+      confirmText: "Supprimer",
+      cancelText: "Garder",
+      destructive: true,
+    });
+    if (!ok) return;
+    const { error } = await deleteSavedIdea(idea, { column, value });
     if (error) {
       toast.error("Suppression impossible", { description: "Réessaie dans un instant." });
       return;
     }
-    forgetIdeaDrafts(id);
-    setIdeas(prev => prev.filter(i => i.id !== id));
+    if (!mounted.current) return;
+    setIdeas(prev => prev.filter(i => i.id !== idea.id));
     toast.success("Idée supprimée");
   };
 
@@ -247,7 +260,7 @@ function IdeasInWorkspace({ onIdeaPlanned, onIdeaClick, isMobile, onCollapse, re
       </details>
 
       {/* Ideas list */}
-      <div className="flex-1 overflow-y-auto space-y-1.5 min-h-0">
+      <div className="flex-1 overflow-y-auto space-y-2 min-h-0">
         {loading && <p role="status" className="text-xs text-muted-foreground py-4">Chargement des idées…</p>}
         {!loading && loadError && <div role="alert" className="text-xs p-3 rounded-lg bg-muted"><p>Impossible de charger tes idées.</p><button onClick={fetchIdeas} className="underline mt-2">Recharger mes idées</button></div>}
         {!loading && !loadError && filteredIdeas.length === 0 && (
@@ -299,8 +312,10 @@ function IdeasInWorkspace({ onIdeaPlanned, onIdeaClick, isMobile, onCollapse, re
   );
 }
 
-/* Une vraie action au clic complète le glisser-déposer. */
-function IdeaCard({ idea, isMobile, onDelete, onPlan, onClick, opening }: { idea: SavedIdea; isMobile?: boolean; onDelete: (id: string) => void; onPlan: () => void; onClick: () => void; opening?: boolean }) {
+/* Toute la carte s'attrape (essai filmé du 30/11/2026 : la petite poignée était
+   introuvable). Le glisser ne part qu'après 8 px de mouvement (CalendarDndWrapper) :
+   un simple clic sur le titre, « Placer » ou la croix reste un clic. */
+function IdeaCard({ idea, isMobile, onDelete, onPlan, onClick, opening }: { idea: SavedIdea; isMobile?: boolean; onDelete: (idea: SavedIdea) => void; onPlan: () => void; onClick: () => void; opening?: boolean }) {
   const { attributes, listeners, setNodeRef, transform, isDragging } = useDraggable({
     id: `idea-${idea.id}`, data: { type: "idea", idea }, disabled: isMobile,
   });
@@ -308,20 +323,30 @@ function IdeaCard({ idea, isMobile, onDelete, onPlan, onClick, opening }: { idea
     transform: transform ? `translate(${transform.x}px, ${transform.y}px)` : undefined,
     opacity: isDragging ? 0.4 : 1, zIndex: isDragging ? 50 : undefined,
   };
+  const state = getIdeaState(idea);
+  const tag = ideaContentLabel(idea);
   return (
-    <article ref={setNodeRef} style={style} className="rounded-xl border border-border bg-background p-3 hover:border-primary/30 transition-colors">
-      <div className="flex items-start gap-1">
-        <button onClick={onClick} disabled={opening} aria-busy={opening} className="flex-1 min-w-0 text-left text-sm font-semibold leading-snug hover:underline break-words disabled:cursor-wait">{idea.titre}</button>
-        {!isMobile && <button {...attributes} {...listeners} aria-label={`Glisser : ${idea.titre}`} className="cursor-grab touch-none p-1 -mr-1 text-muted-foreground"><GripVertical className="h-4 w-4" /></button>}
-      </div>
-      <p className="text-xs text-primary-text mt-2">{ideaContentLabel(idea)}</p>
-      <p className="text-xs text-muted-foreground mt-0.5">{formatLabel(idea.format, idea.canal)}{idea.canal ? ` · ${channelLabel(idea.canal)}` : ""}</p>
-      <div className="flex items-center gap-2 mt-3">
-        <button onClick={onClick} disabled={opening} aria-busy={opening} className="inline-flex items-center gap-1 text-xs text-muted-foreground hover:underline py-1 disabled:cursor-wait">
-          {opening ? <><Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" /> Ouverture…</> : "Ouvrir"}
-        </button>
-        <button onClick={onPlan} className="ml-auto inline-flex items-center gap-1 rounded-lg border border-border bg-card px-2.5 py-1.5 text-xs font-semibold text-primary hover:bg-accent"><CalendarIcon className="h-3.5 w-3.5" /> Placer</button>
-        {isMobile && <button onClick={() => onDelete(idea.id)} aria-label={`Supprimer : ${idea.titre}`} className="p-1 text-muted-foreground hover:text-destructive"><Trash2 className="h-3.5 w-3.5" /></button>}
+    <article ref={setNodeRef} style={style} {...(isMobile ? {} : { ...attributes, ...listeners, role: "group", "aria-label": `Idée : ${idea.titre}`, "aria-roledescription": "carte à glisser sur une date" })}
+      data-testid="calendar-idea-card"
+      className={cn("relative rounded-xl border border-border bg-background py-2.5 pl-3 pr-2 hover:border-primary/40 transition-colors", !isMobile && "cursor-grab active:cursor-grabbing touch-none")}>
+      <button onClick={(e) => { e.stopPropagation(); onDelete(idea); }} onPointerDown={(e) => e.stopPropagation()}
+        aria-label={`Supprimer : ${idea.titre}`} title="Supprimer cette idée"
+        className="absolute right-1.5 top-1.5 rounded-full p-1 text-muted-foreground hover:bg-muted hover:text-destructive">
+        <X className="h-3.5 w-3.5" />
+      </button>
+      <button onClick={onClick} disabled={opening} aria-busy={opening} title={idea.titre}
+        className="w-full pr-6 text-left text-[13px] font-semibold leading-snug line-clamp-2 break-words hover:underline disabled:cursor-wait">
+        {idea.titre}
+        {opening && <span className="ml-1 inline-flex items-center gap-1 text-xs font-normal text-muted-foreground"><Loader2 className="h-3 w-3 animate-spin" aria-hidden="true" />Ouverture…</span>}
+      </button>
+      <div className="mt-1.5 flex items-center gap-2">
+        <p className="min-w-0 flex-1 text-[11px] text-muted-foreground leading-snug">
+          {formatLabel(idea.format, idea.canal)}{idea.canal ? ` · ${channelLabel(idea.canal)}` : ""}
+          {" · "}
+          <span className={cn("font-medium", state === "todo" ? "text-primary-text" : "text-[#7a4b13] dark:text-amber-300")}>{tag}</span>
+        </p>
+        <button onClick={onPlan} onPointerDown={(e) => e.stopPropagation()}
+          className="shrink-0 inline-flex items-center gap-1 rounded-lg border border-border bg-card px-2 py-1 text-xs font-semibold text-primary hover:bg-accent"><CalendarIcon className="h-3.5 w-3.5" /> Placer</button>
       </div>
     </article>
   );

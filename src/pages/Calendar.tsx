@@ -20,15 +20,8 @@ import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
 import { friendlyError } from "@/lib/error-messages";
 import { useIsMobile } from "@/hooks/use-mobile";
-import { ChevronLeft, ChevronRight, Sparkles, Download, Link2, PenLine, FileInput, MoreHorizontal, CalendarDays, Lightbulb } from "lucide-react";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
-import { CalendarShareDialog } from "@/components/calendar/CalendarShareDialog";
+import { ChevronLeft, ChevronRight, CalendarDays, Lightbulb } from "lucide-react";
+import { CalendarActions } from "@/components/calendar/CalendarActions";
 import CalendarCoachingDialog from "@/components/calendar/CalendarCoachingDialog";
 import { CANAL_FILTERS, STATUS_LABELS, type CalendarPost } from "@/lib/calendar-constants";
 import { CalendarGrid, type NearestOutsidePost } from "@/components/calendar/CalendarGrid";
@@ -76,119 +69,6 @@ function getGeneratorRoute(post: CalendarPost): string | null {
 // Réf stable pour le cas « aucune série » (évite de recréer {} à chaque render).
 const EMPTY_SERIES_MAP: Record<string, string> = {};
 
-function makePostToRow(seriesNameById: Record<string, string>) {
-  return (p: CalendarPost) => {
-    const sid = (p as any).series_id as string | null | undefined;
-    const ep = (p as any).episode_number as number | null | undefined;
-    return {
-      Date: p.date, Thème: p.theme, Canal: p.canal, Format: p.format || "",
-      Objectif: p.objectif || (p as any).category || "", Statut: STATUS_LABELS[p.status] || p.status,
-      Série: sid ? (seriesNameById[sid] || "") : "",
-      Épisode: ep ?? "",
-      Notes: p.notes || "", Brouillon: (p.content_draft || "").slice(0, 200),
-    };
-  };
-}
-
-function fileDate() { return new Date().toISOString().slice(0, 10); }
-
-function autoWidth(ws: any, rows: Record<string, any>[]) {
-  if (rows.length === 0) return;
-  const keys = Object.keys(rows[0]);
-  ws["!cols"] = keys.map(k => ({ wch: Math.min(40, Math.max(k.length, ...rows.map(r => String(r[k] || "").length))) }));
-}
-
-function ExportSection({ filteredPosts, canalFilter, onCoachingOpen, onQuickBatchOpen, onImportOpen, seriesNameById, contentsUnavailable }: {
-  filteredPosts: CalendarPost[];
-  canalFilter: string;
-  onCoachingOpen: () => void;
-  onQuickBatchOpen: () => void;
-  onImportOpen: () => void;
-  seriesNameById: Record<string, string>;
-  contentsUnavailable: boolean;
-}) {
-  const postToRow = makePostToRow(seriesNameById);
-  const [shareOpen, setShareOpen] = useState(false);
-
-  const exportCSV = () => {
-    if (filteredPosts.length === 0) { toast("Aucun contenu à exporter pour cette période."); return; }
-    const rows = filteredPosts.map(postToRow);
-    const headers = Object.keys(rows[0]);
-    const lines = [headers.join(";"), ...rows.map(r => headers.map(h => `"${String((r as any)[h]).replace(/"/g, '""')}"`).join(";"))];
-    const blob = new Blob(["\uFEFF" + lines.join("\n")], { type: "text/csv;charset=utf-8;" });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a"); a.href = url; a.download = `calendrier-nowadays-${fileDate()}.csv`; a.click();
-    URL.revokeObjectURL(url);
-  };
-
-  const exportXLSX = async () => {
-    if (filteredPosts.length === 0) { toast("Aucun contenu à exporter pour cette période."); return; }
-    const XLSX = await import("xlsx");
-    const wb = XLSX.utils.book_new();
-    if (canalFilter === "all") {
-      const canals = [...new Set(filteredPosts.map(p => p.canal))];
-      canals.forEach(canal => {
-        const rows = filteredPosts.filter(p => p.canal === canal).map(postToRow);
-        const ws = XLSX.utils.json_to_sheet(rows);
-        autoWidth(ws, rows);
-        XLSX.utils.book_append_sheet(wb, ws, canal.slice(0, 31));
-      });
-    } else {
-      const rows = filteredPosts.map(postToRow);
-      const ws = XLSX.utils.json_to_sheet(rows);
-      autoWidth(ws, rows);
-      XLSX.utils.book_append_sheet(wb, ws, "Posts");
-    }
-    XLSX.writeFile(wb, `calendrier-nowadays-${fileDate()}.xlsx`);
-  };
-
-  return (
-    <div className="mb-6 flex flex-col gap-3 xl:flex-row xl:items-start xl:justify-between xl:gap-4">
-      <div>
-        <h1 className="font-display text-2xl sm:text-3xl md:text-4xl font-bold text-foreground">
-          Mon calendrier
-        </h1>
-        {/* Baseline masquée au doigt : 2 lignes de promesse sur un premier écran
-            où l'on vient voir SON calendrier (bilan hebdo 24/08). */}
-        <p className="mt-1 hidden text-base text-muted-foreground sm:block">Tes contenus, tes dates, tes idées.</p>
-      </div>
-      <div className="flex flex-wrap items-center gap-2 sm:shrink-0">
-        <Button size="sm" className="rounded-full gap-1.5" onClick={onQuickBatchOpen}>
-          <PenLine className="h-3.5 w-3.5" /> Ajouter un contenu
-        </Button>
-        <DropdownMenu>
-          <DropdownMenuTrigger asChild>
-            <Button variant="outline" size="sm" className="rounded-full gap-1.5" aria-label="Plus d'actions">
-              <MoreHorizontal className="h-4 w-4" /> <span className="hidden sm:inline">Plus d’actions</span>
-            </Button>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="end" className="w-52">
-            <DropdownMenuItem disabled={contentsUnavailable} onClick={onCoachingOpen} className="sm:hidden cursor-pointer gap-2">
-              <Sparkles className="h-4 w-4" /> Préparer ma semaine
-            </DropdownMenuItem>
-            <DropdownMenuItem onClick={() => setShareOpen(true)} className="cursor-pointer gap-2">
-              <Link2 className="h-4 w-4" /> Partager le calendrier
-            </DropdownMenuItem>
-            <DropdownMenuItem onClick={onImportOpen} className="cursor-pointer gap-2">
-              <FileInput className="h-4 w-4" /> Importer un contenu
-            </DropdownMenuItem>
-            <DropdownMenuSeparator />
-            <DropdownMenuItem disabled={contentsUnavailable} onClick={exportXLSX} className="cursor-pointer gap-2">
-              <Download className="h-4 w-4" /> Exporter en Excel
-            </DropdownMenuItem>
-            <DropdownMenuItem disabled={contentsUnavailable} onClick={exportCSV} className="cursor-pointer gap-2">
-              <Download className="h-4 w-4" /> Exporter en CSV
-            </DropdownMenuItem>
-          </DropdownMenuContent>
-        </DropdownMenu>
-        <Button disabled={contentsUnavailable} variant="outline" onClick={onCoachingOpen} className="hidden sm:inline-flex shrink-0 gap-1.5 rounded-full" size="sm">
-          <Sparkles className="h-3.5 w-3.5" /> Préparer ma semaine
-        </Button>
-      </div>
-      <CalendarShareDialog open={shareOpen} onOpenChange={setShareOpen} />
-    </div>
-  );
-}
 
 // Toujours rendue dans OrganizationHub (`<CalendarPage embedded />`, qui pose l'en-tête et le <main>) :
 // `embedded` n'est plus lu, la page n'a plus de version autonome.
@@ -224,6 +104,8 @@ function CalendarInWorkspace() {
   const [postsLoading, setPostsLoading] = useState(true);
   const [postsError, setPostsError] = useState(false);
   const postsRequest = useRef(0);
+  // Après le premier chargement, changer de mois garde la grille à l’écran (plus de 35 cases roses, 30/11/2026).
+  const postsShownOnce = useRef(false);
   const mounted = useRef(true);
   useEffect(() => { mounted.current = true; return () => { mounted.current = false; postsRequest.current++; }; }, []);
   const [ideasRefreshKey, setIdeasRefreshKey] = useState(0);
@@ -361,6 +243,7 @@ function CalendarInWorkspace() {
           updated_at: new Date().toISOString(),
         } as unknown as CalendarPost));
       setPosts(demoPosts);
+      postsShownOnce.current = true;
       return;
     }
     if (!user) { return; }
@@ -373,6 +256,7 @@ function CalendarInWorkspace() {
     if (!mounted.current || started !== postsRequest.current) return;
     if (error) throw error;
     setPosts(((data || []) as CalendarPost[]).map((p) => ({ ...p, theme: repairCutTitle(p.theme) })));
+    postsShownOnce.current = true;
     } catch {
       if (mounted.current && started === postsRequest.current) setPostsError(true);
     } finally {
@@ -890,23 +774,22 @@ function CalendarInWorkspace() {
   const calendarContent = (
     <div className="flex flex-col">
       {/* Le mois et sa navigation restent lisibles à toutes les largeurs. */}
-      <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
-        <div className="flex items-center gap-1">
+      {/* Une seule ligne (essai filmé du 30/11/2026) : le mois, la vue, les filtres
+          et les actions. Plus de grand titre ni de bandeau au-dessus du calendrier. */}
+      <h1 className="sr-only">Mon calendrier</h1>
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-2 mb-4">
+        <div className="flex items-center gap-1 order-1">
           <Button variant="ghost" size="icon" onClick={viewMode === "month" ? prevMonth : prevWeek} className="rounded-full shrink-0" aria-label={viewMode === "month" ? "Mois précédent" : "Semaine précédente"}><ChevronLeft className="h-4 w-4" /></Button>
           <h2 className="font-display text-lg sm:text-xl font-bold capitalize" aria-live="polite">{viewMode === "month" ? monthName : weekLabel}</h2>
           <Button variant="ghost" size="icon" onClick={viewMode === "month" ? nextMonth : nextWeek} className="rounded-full shrink-0" aria-label={viewMode === "month" ? "Mois suivant" : "Semaine suivante"}><ChevronRight className="h-4 w-4" /></Button>
         </div>
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="order-3 lg:order-2 lg:flex-1 flex flex-wrap items-center gap-2 max-lg:basis-full">
           <Button variant="ghost" size="sm" onClick={() => setCurrentDate(new Date())} className="rounded-full text-xs">Aujourd'hui</Button>
           <div className="flex rounded-full border border-border overflow-hidden">
             {(["month", "week"] as const).map(view => <button key={view} onClick={() => setViewMode(view)} aria-pressed={viewMode === view}
               className={`px-3 py-2 text-xs font-medium transition-colors ${viewMode === view ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground"}`}>{view === "month" ? "Mois" : "Semaine"}</button>)}
           </div>
-        </div>
-      </div>
-
-      {/* Filtres regroupés (canal + objectif + série) */}
-      <CalendarFilterBar
+          <CalendarFilterBar
         canalFilter={canalFilter}
         onCanalChange={setCanalFilter}
         categoryFilter={categoryFilter}
@@ -914,11 +797,17 @@ function CalendarInWorkspace() {
         seriesFilter={seriesFilter}
         onSeriesChange={setSeriesFilter}
         seriesCounts={seriesCounts}
-      />
+          />
+        </div>
+        <div className="order-2 lg:order-3 ml-auto flex items-center gap-2">
+          <CalendarActions filteredPosts={filteredPosts} canalFilter={canalFilter} contentsUnavailable={postsLoading || postsError} onCoachingOpen={() => setCoachingOpen(true)} onQuickBatchOpen={() => setQuickBatchOpen(true)} onImportOpen={() => openImportDialog()} seriesNameById={seriesNameById} />
+        </div>
+      </div>
 
 
 
-      {postsLoading ? (
+      <div aria-busy={postsLoading} className={postsLoading ? "opacity-60 transition-opacity [&_[data-empty-period]]:invisible" : "transition-opacity"}>
+      {postsLoading && !postsShownOnce.current ? (
         <div className="space-y-3">
           <div className="h-10 rounded-lg bg-muted animate-pulse" />
           <div className="grid grid-cols-7 gap-2">
@@ -966,6 +855,7 @@ function CalendarInWorkspace() {
           
         </>
       )}
+      </div>
       {/* Marronnier proche : proposer la déclinaison saisonnière d'une photo produit.
           Au doigt il passe SOUS le calendrier (order-last) : c'est une PROPOSITION,
           et à ~370 px il repoussait à lui seul la première case hors du premier
@@ -986,9 +876,6 @@ function CalendarInWorkspace() {
 
   const body = (
     <div className="flex flex-col [--primary:330_55%_20%] [--ring:330_55%_20%] dark:[--primary:338_96%_61%] dark:[--ring:338_96%_61%]">
-      <div className="order-1">
-        <ExportSection filteredPosts={filteredPosts} canalFilter={canalFilter} contentsUnavailable={postsLoading || postsError} onCoachingOpen={() => setCoachingOpen(true)} onQuickBatchOpen={() => setQuickBatchOpen(true)} onImportOpen={() => openImportDialog()} seriesNameById={seriesNameById} />
-      </div>
 
       {/* Sur mobile, accès aux idées à placer même dans le hub Calendrier. */}
       {isMobile && (
@@ -999,7 +886,7 @@ function CalendarInWorkspace() {
           </button>
           <button aria-pressed={mobileTab === "ideas"} onClick={() => setMobileTab("ideas")}
             className={`flex-1 px-3 py-2 text-sm font-medium transition-colors flex items-center justify-center gap-1.5 ${mobileTab === "ideas" ? "bg-primary text-primary-foreground" : "text-muted-foreground"}`}>
-            <Lightbulb className="h-4 w-4" strokeWidth={1.75} /> Mes idées
+            <Lightbulb className="h-4 w-4" strokeWidth={1.75} /> Idées à placer
           </button>
         </div>
       )}
@@ -1026,7 +913,7 @@ function CalendarInWorkspace() {
               <div className="flex-1 min-w-0">
                 {calendarContent}
               </div>
-              <div className={`shrink-0 transition-all duration-300 ${ideasCollapsed ? "lg:w-10" : "lg:w-[280px]"} w-full`}>
+              <div className={`shrink-0 transition-all duration-300 ${ideasCollapsed ? "lg:w-10" : "lg:w-[320px]"} w-full`}>
                 <div className="lg:sticky lg:top-24">
                   {ideasCollapsed ? (
                     <button
@@ -1037,7 +924,7 @@ function CalendarInWorkspace() {
                     >
                       <Lightbulb className="h-4 w-4 text-primary" strokeWidth={1.75} />
                       <span className="text-2xs font-semibold text-muted-foreground lg:[writing-mode:vertical-rl] lg:rotate-180">
-                        Mes idées
+                        Idées à placer
                       </span>
                     </button>
                   ) : (

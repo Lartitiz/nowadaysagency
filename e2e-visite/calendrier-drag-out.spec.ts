@@ -122,13 +122,9 @@ test.describe("Drag & drop calendrier ↔ panneau idées", () => {
     await expect(page.getByText("Idée notée").first()).toBeVisible({ timeout: 8_000 });
     const ideaCard = panel.getByText(IDEA_TITLE).first();
     await expect(ideaCard).toBeVisible({ timeout: 8_000 });
-    // 🔑 18/09 (#1024) — le glisser ne part PLUS de la carte : le titre est
-    // devenu un bouton qui OUVRE l'idée, et les écouteurs dnd-kit vivent sur
-    // une poignée dédiée (`aria-label="Glisser : <titre>"`). Tirer la carte
-    // laissait le pointeur sans source : survol visible sur la case du jour,
-    // aucun drop, aucun toast — un échec 10 s plus loin qui ressemblait à une
-    // régression de la planification alors que rien n'était cassé.
-    const ideaGrip = panel.getByRole("button", { name: `Glisser : ${IDEA_TITLE}` });
+    // 🔑 30/11/2026 — toute la carte s'attrape (plus de poignée « Glisser : … ») :
+    // les écouteurs dnd-kit vivent sur la carte entière, le glisser part après 8 px.
+    const ideaGrip = panel.getByTestId("calendar-idea-card").filter({ hasText: IDEA_TITLE }).first();
     await expect(ideaGrip).toBeVisible({ timeout: 8_000 });
     await page.screenshot({ path: path.join(SHOTS, "01-idee-creee.png") });
 
