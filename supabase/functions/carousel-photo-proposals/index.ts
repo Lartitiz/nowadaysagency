@@ -10,7 +10,7 @@
  * sans crédit, comptée hors crédit (bilan du lundi).
  */
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
-import { z } from "https://deno.land/x/zod@v3.22.4/mod.ts";
+import { z } from "npm:zod@4.6.7";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.95.3";
 import { runPipeline } from "../_shared/request-pipeline.ts";
 import { SONNET_MODEL, type UsageSink } from "../_shared/anthropic.ts";
@@ -20,7 +20,7 @@ import { MAX_TARGETS, proposePhotos } from "./proposals.ts";
 
 const BodySchema = z.object({
   subject: z.string().max(2000).optional(),
-  workspace_id: z.string().uuid().optional(),
+  workspace_id: z.guid().optional(),
   slides: z.array(z.object({ slide: z.number().int().min(1).max(30), text: z.string().max(600) })).min(1).max(30),
   targets: z.array(z.number().int().min(1).max(30)).min(1).max(MAX_TARGETS),
   library: z.array(z.object({
