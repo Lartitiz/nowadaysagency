@@ -121,6 +121,16 @@ export default function StoryQuestionsDialog({ open, onOpenChange, workspaceId, 
               labelClassName="block font-display text-lg leading-snug text-foreground"
               textareaClassName="resize-y text-base"
             />
+            {/* Loom du 30/11/2026 : « à froid, rien ne vient ; guidée, je trouve vite ».
+                Relances repliées : rien de plus à lire pour qui a déjà sa réponse. */}
+            {!!q.help?.length && (
+              <details key={`${goal}-${index}`} className="rounded-xl bg-muted/40 px-3 py-2 text-sm" data-testid="story-help">
+                <summary className="cursor-pointer text-muted-foreground underline underline-offset-2 hover:text-primary">Je bloque, aide-moi à creuser</summary>
+                <ul className="mt-2 space-y-1.5 pl-1 text-foreground">
+                  {q.help.map((h) => <li key={h} className="flex gap-2"><span aria-hidden className="text-primary">→</span><span>{h}</span></li>)}
+                </ul>
+              </details>
+            )}
             <div className="flex items-center justify-between gap-3">
               <Button type="button" variant="ghost" size="sm" className="gap-1" onClick={() => (index > 0 ? setIndex(index - 1) : setPhase("goal"))} data-testid="story-back">
                 <ArrowLeft className="h-4 w-4" /> Retour

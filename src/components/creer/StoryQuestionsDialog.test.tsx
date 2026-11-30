@@ -20,6 +20,10 @@ describe("Je te pose des questions : deux chemins", () => {
     fireEvent.click(screen.getByTestId("story-goal-enregistrer"));
 
     expect(screen.getByText(STORY_PATHS.enregistrer[0].question)).toBeTruthy();
+    // Relances pour creuser (30/11/2026) : repliées sous la question, présentes partout.
+    expect(screen.getByTestId("story-help").textContent).toContain("Je bloque, aide-moi à creuser");
+    expect(screen.getByText(STORY_PATHS.enregistrer[0].help![0])).toBeTruthy();
+    for (const q of [...STORY_PATHS.enregistrer, ...STORY_PATHS.envoyer]) expect(q.help?.length).toBe(3);
     expect(screen.queryByTestId("story-skip")).toBeNull();
     type("Il faut poster tous les jours.");
     fireEvent.click(screen.getByTestId("story-next"));
