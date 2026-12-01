@@ -174,7 +174,7 @@ type Tokens = ReturnType<typeof tokens>;
 
 /** Estimation prudente du nombre de lignes (sauts de ligne et mots insécables compris).
  * `charW` = largeur moyenne d'un signe (en em) : .56 compte large pour décider
- * si le texte tient ; .54 (titre) et .45 (corps), mesurés dans Chromium le
+ * si le texte tient ; .45 (titre comme corps), mesurés dans Chromium le
  * 01/12/2026, donnent la hauteur probable pour CENTRER le bloc. */
 function lineCount(text: string, width: number, size: number, charW = .56): number {
   if (!text) return 0;
@@ -243,7 +243,7 @@ function fitColumn(p: TextParts, width: number, maxHeight: number, base: { title
  * fitColumn compte large : centrer sur elle calait le texte trop haut (slide 7
  * du Loom du 30/11/2026 : 264 px d'aplat vide sous le texte). */
 function likelyHeight(p: TextParts, width: number, fit: NonNullable<ReturnType<typeof fitColumn>>): number {
-  const th = p.title ? Math.ceil(lineCount(p.title, width, fit.ts, .54) * fit.ts * 1.15) : 0;
+  const th = p.title ? Math.ceil(lineCount(p.title, width, fit.ts, .45) * fit.ts * 1.15) : 0;
   const bh = p.body ? Math.ceil(lineCount(p.body, width, fit.bs, .45) * fit.bs * (p.headline ? 1.15 : 1.4)) : 0;
   return th + fit.gap + bh + (fit.total - fit.th - fit.gap - fit.bh);
 }
@@ -380,7 +380,7 @@ function coteACote(p: TextParts, n: number, t: Tokens, side: "left" | "right"): 
   const textW = W - photoW - gap - SIDE;
   const fit = fitColumn(p, textW, TEXT_BOTTOM - 120, { title: 56, body: 42 });
   if (!fit) return null;
-  const y = Math.max(120, Math.round((H - fit.total) / 2) - 20);
+  const y = Math.max(120, Math.min(Math.round((H - likelyHeight(p, textW, fit)) / 2) - 20, TEXT_BOTTOM - fit.total));
   const textX = side === "left" ? photoW + gap : SIDE;
   const colors = { heading: t.heading, ink: t.ink, ctaBg: t.flat, ctaInk: t.onFlat };
   return root(t, "cote_a_cote", t.background,
@@ -395,7 +395,7 @@ function respiration(p: TextParts, t: Tokens, inverted: boolean): string | null 
   const colors = inverted
     ? { heading: t.onFlat, ink: t.onFlat, ctaBg: t.background, ctaInk: t.ink }
     : { heading: t.heading, ink: t.ink, ctaBg: t.flat, ctaInk: t.onFlat };
-  const y = Math.max(170, Math.round((H - fit.total) / 2) - 40);
+  const y = Math.max(170, Math.min(Math.round((H - likelyHeight(p, W - 2 * SIDE, fit)) / 2) - 40, TEXT_BOTTOM - fit.total));
   return root(t, "respiration", bg, column(p, t, fit, { x: SIDE, y, w: W - 2 * SIDE }, colors));
 }
 
@@ -414,7 +414,7 @@ function pause(p: TextParts, t: Tokens, schema: unknown): string | null {
   const fit = fitColumn(q, w, TEXT_BOTTOM - 100, { title: 72, body: 42 }, { title: 48, body: 38 });
   if (!fit) return null;
   const colors = { heading: t.onFlat, ink: t.onFlat, ctaBg: t.background, ctaInk: t.ink };
-  const y = Math.max(100, Math.round((H - fit.total) / 2) - 20);
+  const y = Math.max(100, Math.min(Math.round((H - likelyHeight(q, w, fit)) / 2) - 20, TEXT_BOTTOM - fit.total));
   return root(t, "pause", t.flat, column(q, t, fit, { x: SIDE, y, w }, colors));
 }
 
