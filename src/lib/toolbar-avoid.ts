@@ -16,12 +16,13 @@ const overlapArea = (a: Rect, b: Rect) =>
   Math.max(0, Math.min(a.top + a.height, b.top + b.height) - Math.max(a.top, b.top));
 
 /**
- * Corrige la place de la barre quand elle est DANS l'élément choisi.
+ * Corrige la place de la barre quand elle cache du texte (dans l'élément choisi
+ * ou à côté de lui).
  * `base` = place donnée par placeToolbar ; `avoid` = textes de la slide (même échelle).
  */
 export function keepToolbarOffText(
   base: { left: number; top: number },
-  box: Rect,
+  _box: Rect, // élément choisi : gardé dans la signature, la règle ne dépend plus de lui
   bar: { width: number; height: number },
   canvas: { width: number; height: number },
   avoid: Rect[] | undefined,
@@ -31,8 +32,9 @@ export function keepToolbarOffText(
   // Barre hors de la slide (au-dessus ou en dessous) : rien à corriger.
   if (base.top < 0 || base.top >= canvas.height) return base;
   const at = (top: number): Rect => ({ left: base.left, top, width: bar.width, height: bar.height });
-  // La barre ne recouvre pas l'élément choisi : elle a trouvé sa place à côté.
-  if (overlapArea(at(base.top), box) === 0) return base;
+  // La barre posée à côté de l'élément peut aussi tomber sur un AUTRE texte
+  // (slide 9 du 01/12/2026 : petite photo en haut, barre posée dessous, sur le
+  // titre). Même règle : le bord qui cache le moins de texte, sinon on ne bouge pas.
   const hidden = (top: number) => avoid.reduce((sum, r) => sum + overlapArea(at(top), r), 0);
   const topEnd = margin, bottomEnd = Math.max(margin, canvas.height - bar.height - margin);
   const current = hidden(base.top);

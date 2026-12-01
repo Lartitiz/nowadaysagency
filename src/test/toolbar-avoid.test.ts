@@ -33,6 +33,14 @@ describe("barre d'une photo plein cadre (Loom du 28/11/2026)", () => {
     const beside = placeToolbar(small, bar, canvas);
     expect(keepToolbarOffText(beside, small, bar, canvas, [textTop, textBottom])).toEqual(beside);
   });
+  it("petite photo en haut, barre posée dessous sur le titre : elle va au bord libre (01/12/2026)", () => {
+    const small = { left: 26, top: 26, width: 80, height: 100 };
+    const title = { left: 26, top: 150, width: 250, height: 50 };
+    const base = placeToolbar(small, bar, canvas);
+    expect(base.top).toBe(small.top + small.height + 8); // le défaut d'avant : sur le titre
+    const fixed = keepToolbarOffText(base, small, bar, canvas, [title, { left: 26, top: 240, width: 250, height: 110 }]);
+    expect(fixed.top).toBe(4);
+  });
   it("texte en haut ET en bas : le bord qui en cache le moins", () => {
     const base = { left: 4, top: canvas.height - bar.height - 4 };
     const bigTop = { left: 0, top: 0, width: 300, height: 120 };
