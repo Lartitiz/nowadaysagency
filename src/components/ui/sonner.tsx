@@ -10,6 +10,12 @@ const Toaster = ({ ...props }: ToasterProps) => {
     <Sonner
       theme={theme as ToasterProps["theme"]}
       className="toaster group"
+      // Au-dessus de la barre collée en bas du résultat (« Publier », « Télécharger ») quand
+      // elle est là : un message la cachait quelques secondes (01/12/2026). --result-actions-h
+      // vient de ResultActions ; au téléphone, la barre est posée sur le menu du bas (3,5 rem),
+      // que min(…, 1px) × 56 n'ajoute que lorsque la barre existe.
+      offset={{ bottom: "calc(24px + var(--result-actions-h, 0px))" }}
+      mobileOffset={{ bottom: "calc(16px + var(--result-actions-h, 0px) + min(var(--result-actions-h, 0px), 1px) * 56)" }}
       toastOptions={{
         classNames: {
           toast:

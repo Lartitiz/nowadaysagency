@@ -157,24 +157,25 @@ export function ThemeGallery({ applyCarouselTheme, themes }: {
         {scope(false, "Tout le carrousel")}
         {scope(true, "Cette slide")}
       </div>
+      {/* Sous le choix, pas sous les thèmes : là, le bloc « Demander un changement à l'IA » la cachait (01/12/2026). */}
+      <p className="text-2xs text-muted-foreground">Les textes posés sur une photo plein cadre gardent leurs couleurs.</p>
       <div className="grid grid-cols-2 gap-2" role="group" aria-label="Thèmes">
         {themes.map((t) => (
           <button
             key={t.id}
             type="button"
             onClick={() => applyCarouselTheme(t.id, onlyThisSlide)}
-            className="flex items-center gap-2 rounded-lg border p-2 text-left text-xs hover:border-primary"
+            className="flex min-w-0 items-center gap-1.5 rounded-lg border p-1.5 text-left text-xs hover:border-primary"
             aria-label={`Appliquer le thème ${t.label}${onlyThisSlide ? " à cette slide" : ""}`}
           >
-            <span className="flex h-9 w-9 shrink-0 flex-col items-center justify-center rounded-md border" style={{ background: t.background }}>
+            <span className="flex h-7 w-7 shrink-0 flex-col items-center justify-center rounded-md border text-2xs" style={{ background: t.background }}>
               <span style={{ color: t.heading, fontWeight: 700, lineHeight: 1 }}>Aa</span>
-              <span className="mt-0.5 h-1 w-5 rounded" style={{ background: t.text }} />
+              <span className="mt-0.5 h-0.5 w-4 rounded" style={{ background: t.text }} />
             </span>
             {t.label}
           </button>
         ))}
       </div>
-      <p className="text-2xs text-muted-foreground">Les textes posés sur une photo plein cadre gardent leurs couleurs.</p>
     </>
   );
 }
