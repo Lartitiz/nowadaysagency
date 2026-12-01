@@ -18,7 +18,7 @@
       "any": 19
     },
     "src/components/creer/CarouselEditor.tsx": {
-      "lignes": 849,
+      "lignes": 835,
       "any": 4
     },
     "src/components/creer/CreerStepFormat.tsx": {
@@ -42,7 +42,7 @@
       "any": 14
     },
     "src/lib/carousel-editor.ts": {
-      "lignes": 1729,
+      "lignes": 1650,
       "any": 6
     },
     "src/lib/export-carousel-pptx.ts": {

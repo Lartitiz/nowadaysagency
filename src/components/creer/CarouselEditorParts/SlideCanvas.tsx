@@ -534,10 +534,9 @@ export default function SlideCanvas({
             data-testid="selection-box"
             style={{
               position: "absolute",
-              left: box.left * scale,
-              top: box.top * scale,
-              width: box.width * scale,
-              height: box.height * scale,
+              // Un peu d'air autour d'un texte : la poignée ne tombe plus sur une lettre (Loom du 30/11/2026).
+              left: box.left * scale - (box.kind === "text" ? 6 : 0), top: box.top * scale - (box.kind === "text" ? 6 : 0),
+              width: box.width * scale + (box.kind === "text" ? 12 : 0), height: box.height * scale + (box.kind === "text" ? 12 : 0),
               border: "2px solid #c02769",
               borderRadius: 4,
               pointerEvents: "none",

@@ -148,7 +148,12 @@ function tokens(ch: MixCharter) {
   const wanted = hex(ch.color_secondary, hex(ch.color_primary, ink)), primary = hex(ch.color_primary, "");
   const heading = contrast(wanted, background) >= 4.5 || !primary || contrast(primary, background) < 4.5 ? readable(wanted, background) : primary;
   const candidates = [hex(ch.color_primary, ""), hex(ch.color_secondary, ""), hex(ch.color_accent, "")].filter(Boolean);
-  const flat = candidates.find(c => contrast(c, background) >= 1.6) || (hexLuminance(background.slice(1)) > .5 ? "#1A1A1A" : "#F4F1EC");
+  // Aplat : d'abord une couleur de charte qui porte le fond de charte (ou le
+  // blanc) en texte à 4,5:1. Rose vif #FB3D80 sur crème : le blanc n'y fait
+  // que 3,5:1, le texte passait en noir sur un grand aplat rose qui « vibre »
+  // (Loom du 30/11/2026) ; le bordeaux porte le crème à 8,5:1. Sinon, comme avant.
+  const visible = candidates.filter(c => contrast(c, background) >= 1.6);
+  const flat = visible.find(c => Math.max(contrast(background, c), contrast("#FFFFFF", c)) >= 4.5) || visible[0] || (hexLuminance(background.slice(1)) > .5 ? "#1A1A1A" : "#F4F1EC");
   const onFlat = readable(background, flat);
   // Aplat « fort » (même règle que la couverture du carrousel texte, piste A du
   // 25/11/2026) : la couleur principale porte un texte blanc (4,5:1) et se
@@ -167,10 +172,13 @@ function tokens(ch: MixCharter) {
 }
 type Tokens = ReturnType<typeof tokens>;
 
-/** Estimation prudente du nombre de lignes (sauts de ligne et mots insécables compris). */
-function lineCount(text: string, width: number, size: number): number {
+/** Estimation prudente du nombre de lignes (sauts de ligne et mots insécables compris).
+ * `charW` = largeur moyenne d'un signe (en em) : .56 compte large pour décider
+ * si le texte tient ; .54 (titre) et .45 (corps), mesurés dans Chromium le
+ * 01/12/2026, donnent la hauteur probable pour CENTRER le bloc. */
+function lineCount(text: string, width: number, size: number, charW = .56): number {
   if (!text) return 0;
-  const capacity = Math.max(1, Math.floor(width / (size * .56)));
+  const capacity = Math.max(1, Math.floor(width / (size * charW)));
   return text.split("\n").reduce((sum, paragraph) => {
     let count = 1, used = 0;
     for (const word of paragraph.split(/\s+/).filter(Boolean)) {
@@ -229,6 +237,15 @@ function fitColumn(p: TextParts, width: number, maxHeight: number, base: { title
   }
   if (m.total > maxHeight) return null;
   return { ts, bs, ...m };
+}
+
+/** Hauteur probable d'une colonne une fois dessinée. L'estimation prudente de
+ * fitColumn compte large : centrer sur elle calait le texte trop haut (slide 7
+ * du Loom du 30/11/2026 : 264 px d'aplat vide sous le texte). */
+function likelyHeight(p: TextParts, width: number, fit: NonNullable<ReturnType<typeof fitColumn>>): number {
+  const th = p.title ? Math.ceil(lineCount(p.title, width, fit.ts, .54) * fit.ts * 1.15) : 0;
+  const bh = p.body ? Math.ceil(lineCount(p.body, width, fit.bs, .45) * fit.bs * (p.headline ? 1.15 : 1.4)) : 0;
+  return th + fit.gap + bh + (fit.total - fit.th - fit.gap - fit.bh);
 }
 
 function column(p: TextParts, t: Tokens, fit: NonNullable<ReturnType<typeof fitColumn>>, box: { x: number; y: number; w: number }, colors: { heading: string; ink: string; ctaBg: string; ctaInk: string }, align: "left" | "center" = "left"): string {
@@ -333,9 +350,15 @@ function photoAplat(p: TextParts, n: number, t: Tokens): string | null {
     return root(t, "photo_aplat", t.flat,
       photoBox(n, { x: 0, y: 0, w: W, h: photoH }) +
       flatBox(t.flat, { x: 0, y: photoH, w: W, h: H - photoH }) +
-      column(p, t, fit, { x: SIDE, y: photoH + Math.max(72, Math.round((TEXT_BOTTOM + 60 - photoH - fit.total) / 2)), w: W - 2 * SIDE }, colors));
+      column(p, t, fit, { x: SIDE, y: photoH + centeredOffset(H - photoH, likelyHeight(p, W - 2 * SIDE, fit), 72, TEXT_BOTTOM + 40 - photoH), w: W - 2 * SIDE }, colors));
   }
   return null;
+}
+
+/** Décalage qui centre un bloc de hauteur `h` dans `room`, sans passer sous
+ * `min` ni laisser le bas du bloc dépasser `maxBottom`. */
+function centeredOffset(room: number, h: number, min: number, maxBottom: number): number {
+  return Math.max(min, Math.min(Math.round((room - h) / 2), maxBottom - h));
 }
 
 function passePartout(p: TextParts, n: number, t: Tokens): string | null {
@@ -430,17 +453,19 @@ function surPhoto(p: TextParts, n: number, t: Tokens, position: string | null | 
 }
 
 /** Passage très développé : la photo reste présente (association conservée)
- * en vignette, le texte prend toute la largeur. */
+ * en bandeau sur la largeur du texte, le texte dessous ; l'ensemble est centré
+ * en hauteur. (Avant le 01/12/2026 : petite vignette dans le coin et grand vide,
+ * « vraiment moche », Loom du 30/11/2026 ; piste A de la maquette.) */
 function vignette(p: TextParts, n: number, t: Tokens): string | null {
-  for (const h of [400, 300, 220]) {
-    const photo = { x: SIDE, y: 96, w: Math.round(h * .8), h };
-    const top = photo.y + photo.h + 48;
-    const fit = fitColumn(p, W - 2 * SIDE, TEXT_BOTTOM + 30 - top, { title: 52, body: 42 });
+  const w = W - 2 * SIDE, gap = 48, top = 96;
+  for (const h of [440, 360, 280, 220]) {
+    const fit = fitColumn(p, w, TEXT_BOTTOM + 30 - (top + h + gap), { title: 52, body: 42 });
     if (!fit) continue;
+    const y = centeredOffset(H, h + gap + likelyHeight(p, w, fit), top, TEXT_BOTTOM + 30);
     const colors = { heading: t.heading, ink: t.ink, ctaBg: t.flat, ctaInk: t.onFlat };
     return root(t, "vignette", t.background,
-      photoBox(n, photo, t.radius) +
-      column(p, t, fit, { x: SIDE, y: top, w: W - 2 * SIDE }, colors));
+      photoBox(n, { x: SIDE, y, w, h }, t.radius) +
+      column(p, t, fit, { x: SIDE, y: y + h + gap, w }, colors));
   }
   return null;
 }

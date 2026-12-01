@@ -604,7 +604,7 @@ export function bindCanvas(ctx: CanvasContext) {
           (latest.current.group.includes(el.dataset.editorId!) || latest.current.group.includes(inner.dataset.editorId!))
             ? latest.current.group
                 .map((id) => doc.querySelector<HTMLElement>(`[data-editor-id="${id}"]`))
-                .filter((m): m is HTMLElement => !!m && m !== el && m !== inner && !isPhotoEl(m) && !m.matches(VEIL) && !isPassiveShape(m) && !isLockedEl(m))
+                .filter((m): m is HTMLElement => !!m && m !== el && m !== inner && !(isPhotoEl(m) && (isFullBleed(m) || cropRef.current === m.dataset.editorId)) && !m.matches(VEIL) && !isPassiveShape(m) && !isLockedEl(m))
                 .map((m) => {
                   const cs = view.getComputedStyle(m);
                   return { el: m, left: numberOr(cs.left, 0), top: numberOr(cs.top, 0) };

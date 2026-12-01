@@ -35,7 +35,7 @@ export const CAROUSEL_MAX_SLIDES = 20;
 const newId = () => crypto.randomUUID();
 const skip = "script,style,link,meta,svg,svg *,noscript";
 
-function parse(html: string): Document {
+export function parse(html: string): Document {
   const doc = new DOMParser().parseFromString(html, "text/html");
   doc
     .querySelectorAll("script,iframe,object,embed,base,meta[http-equiv]")
@@ -47,7 +47,7 @@ function parse(html: string): Document {
   });
   return doc;
 }
-function serialize(doc: Document) {
+export function serialize(doc: Document) {
   return doc.head.innerHTML + doc.body.innerHTML;
 }
 /** Texte visible hors <svg>/<style>… : un picto SVG n'est pas du texte éditable. */
@@ -59,7 +59,7 @@ export function ownText(el: Element): string {
   });
   return text;
 }
-function textNodes(doc: Document): HTMLElement[] {
+export function textNodes(doc: Document): HTMLElement[] {
   return Array.from(doc.body.querySelectorAll<HTMLElement>("*")).filter(
     (el) => {
       if (
@@ -108,7 +108,7 @@ const px = (value: string | undefined) => {
   return Number.isFinite(n) ? n : null;
 };
 /** Photo principale de la slide (jamais la copie floue du verre). */
-function mainPhoto(doc: Document): HTMLElement | undefined {
+export function mainPhoto(doc: Document): HTMLElement | undefined {
   return photoNodes(doc).find((el) => !el.closest("[data-photo-glass]"));
 }
 /**
@@ -1577,86 +1577,7 @@ export function visiblePhotoSource(html: string): string {
 /** Photo pour changer de mise en page : celle affichée, sinon celle gardée de côté. */
 export const slidePhotoSource = (html: string): string => visiblePhotoSource(html) || parse(html).body.firstElementChild?.getAttribute(KEPT_PHOTO) || "";
 
-export interface CarouselTheme {
-  id: string;
-  label: string;
-  background: string;
-  text: string;
-  heading: string;
-  card: string;
-}
-const mix = (hex: string, target: string, amount: number) => {
-  const a = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)),
-    b = [1, 3, 5].map((i) => parseInt(target.slice(i, i + 2), 16));
-  return `#${a.map((v, i) => Math.round(v + (b[i] - v) * amount).toString(16).padStart(2, "0")).join("")}`;
-};
-/** Thèmes proposés pour tout le carrousel, à partir de la couleur de marque. */
-export function carouselThemes(brand: string, brandBackground?: string, brandText?: string): CarouselTheme[] {
-  const c = /^#[0-9a-f]{6}$/i.test(brand || "") ? brand.toLowerCase() : "#91014b";
-  return [
-    { id: "charte", label: "Ma charte", background: /^#[0-9a-f]{6}$/i.test(brandBackground || "") ? brandBackground! : mix(c, "#ffffff", 0.94), text: /^#[0-9a-f]{6}$/i.test(brandText || "") ? brandText! : "#1a1a1a", heading: c, card: "#ffffff" },
-    { id: "contraste", label: "Contrasté", background: "#ffffff", text: "#111111", heading: c, card: mix(c, "#ffffff", 0.9) },
-    { id: "sombre", label: "Sombre", background: "#161616", text: "#f5f5f5", heading: mix(c, "#ffffff", 0.45), card: "#262626" },
-    { id: "doux", label: "Doux", background: mix(c, "#ffffff", 0.88), text: mix(c, "#000000", 0.55), heading: mix(c, "#000000", 0.25), card: mix(c, "#ffffff", 0.96) },
-  ];
-}
-/**
- * Applique un thème à tout le carrousel : fond des slides, titres, textes et
- * cartes. Les slides photo et les slides verrouillées gardent leurs couleurs
- * (un texte posé sur une photo doit rester lisible sur cette photo).
- */
-export function applyTheme(document: CarouselDocument, theme: CarouselTheme): { document: CarouselDocument; changed: number; skipped: number } {
-  let changed = 0, skipped = 0;
-  const slides = document.slides.map((slide) => {
-    const doc = parse(slide.html);
-    if (slide.locked || mainPhoto(doc)) {
-      skipped++;
-      return slide;
-    }
-    const root = doc.body.firstElementChild as HTMLElement | null;
-    if (!root) return slide;
-    root.style.removeProperty("background");
-    root.style.backgroundColor = theme.background;
-    root.style.color = theme.text;
-    root.querySelectorAll<HTMLElement>('[data-editor-shape="texture"]').forEach((t) => (t.style.opacity = "0.5"));
-    // Cartes qui portent du texte : couleur de carte du thème. Décors sans texte
-    // (barres, filets, pastilles) : teintes d'accent du thème, une par couleur
-    // d'origine, pour garder les nuances (vu le 03/10/2026 : des barres
-    // passées en couleur de carte disparaissaient sur le fond sombre).
-    const accents = [theme.heading, mix(theme.heading, theme.background, 0.35), mix(theme.heading, theme.background, 0.6)];
-    const accentOf = new Map<string, string>();
-    root.querySelectorAll<HTMLElement>('[data-pptx-shape="card"],[data-editor-shape="decor"]').forEach((shape) => {
-      const original = shape.style.backgroundColor || "";
-      if (!original && !shape.style.background) return;
-      const holdsText = !!shape.querySelector("[data-editor-id]") || !!ownText(shape).trim();
-      let color = theme.card;
-      if (!holdsText) {
-        if (!accentOf.has(original)) accentOf.set(original, accents[accentOf.size % accents.length]);
-        color = accentOf.get(original)!;
-      }
-      shape.style.removeProperty("background");
-      shape.style.backgroundColor = color;
-    });
-    textNodes(doc).forEach((el) => {
-      const size = parseFloat(el.style.fontSize || "") || 0;
-      const isHeading = /^H[1-3]$/.test(el.tagName) || el.dataset.slideText === "title" || el.dataset.pptxEditable === "title" || size >= 56;
-      el.style.color = isHeading ? theme.heading : theme.text;
-      // Mot mis en couleur dans le texte : une teinte du thème qui se distingue
-      // du texte qui l'entoure et reste lisible sur le nouveau fond.
-      el.querySelectorAll<HTMLElement>("[style*='color']").forEach((word) => {
-        if (word.style.color) word.style.color = isHeading ? theme.text : theme.heading;
-      });
-      // Pastille ou CTA à fond coloré : le texte s'accorde au fond du thème.
-      if (el.style.backgroundColor && !/rgba\([^)]*,\s*0\)/.test(el.style.backgroundColor)) {
-        el.style.backgroundColor = theme.heading;
-        el.style.color = theme.background;
-      }
-    });
-    changed++;
-    return { ...slide, html: serialize(doc) };
-  });
-  return { document: { ...document, slides }, changed, skipped };
-}
+export { applyTheme, carouselThemes, editorThemes, themeToast, type CarouselTheme } from "./carousel-themes";
 
 /** Polices Google proposées dans l'éditeur (aperçu dans la liste). */
 export const GOOGLE_FONTS: { family: string; kind: "serif" | "sans" | "display" | "script" }[] = [
