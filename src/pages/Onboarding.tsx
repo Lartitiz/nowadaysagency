@@ -7,6 +7,7 @@ import DiagnosticLoading from "@/components/onboarding/DiagnosticLoading";
 import DiagnosticView from "@/components/onboarding/DiagnosticView";
 import { TOTAL_STEPS } from "@/lib/onboarding-constants";
 import { useOnboarding } from "@/hooks/use-onboarding";
+import { useRecordOnboardingStep } from "@/features/onboarding/record-step-reached";
 import { useAuth } from "@/contexts/AuthContext";
 import type { Answers, BrandingAnswers } from "@/hooks/use-onboarding";
 import { toast } from "sonner";
@@ -83,6 +84,8 @@ export default function Onboarding() {
     handleDiagnosticComplete, getPlaceholder, getTimeRemaining, triggerPreScrape,
     brandedSpaceName, setOverwriteConfirmed, overwriteConfirmed,
   } = useOnboarding();
+  // Dernier écran atteint gardé en base, pour le bilan du lundi (01/12/2026).
+  useRecordOnboardingStep(step, isDemoMode);
 
   const [pendingAutoNext, setPendingAutoNext] = useState(false);
   const [confirmOverwriteOpen, setConfirmOverwriteOpen] = useState(false);

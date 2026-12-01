@@ -1,4 +1,7 @@
+import { useEffect, useRef } from "react";
 import { supabase } from "@/integrations/supabase/client";
+import { useAuth } from "@/contexts/AuthContext";
+import { useProfileUserId } from "@/hooks/use-workspace-query";
 
 /**
  * Garde en base le dernier écran du questionnaire atteint (01/12/2026).
@@ -31,4 +34,21 @@ export async function recordOnboardingStepReached(userId: string, step: number):
   } catch {
     /* mesure seulement : on ne bloque jamais le questionnaire */
   }
+}
+
+/**
+ * Branché sur la page du questionnaire : une seule écriture par nouvel écran
+ * atteint, seulement pour son propre questionnaire (pas en mode accompagnante
+ * sur l'espace d'une cliente), jamais en démo.
+ */
+export function useRecordOnboardingStep(step: number, isDemoMode: boolean): void {
+  const { user } = useAuth();
+  const profileUserId = useProfileUserId();
+  const highestRecordedRef = useRef(0);
+  useEffect(() => {
+    if (isDemoMode || !user?.id || profileUserId !== user.id) return;
+    if (step <= highestRecordedRef.current) return;
+    highestRecordedRef.current = step;
+    void recordOnboardingStepReached(user.id, step);
+  }, [step, isDemoMode, user?.id, profileUserId]);
 }
