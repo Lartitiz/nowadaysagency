@@ -16,7 +16,8 @@
  *
  * 🟠 dès qu'un seuil est franchi (écrits dans SEUILS, repris dans la consigne
  * du bilan) : moins de 4 actus (la liste vise 5 depuis le 29/11/2026), une actu de plus de 21 jours, deux actus sur le
- * même sujet, moins de 2 familles, liste en plus de 60 s, ou erreur.
+ * même sujet, moins de 2 familles, aucune actu de secteur (depuis le 01/12/2026),
+ * liste en plus de 60 s, ou erreur.
  *
  * Usage :
  *   node e2e-visite/actus-sonde.mjs                 → recherche réelle
@@ -28,7 +29,7 @@ import fs from "fs";
 import path from "path";
 import { fileURLToPath } from "url";
 
-export const SEUILS = { actusMin: 4, joursMax: 21, famillesMin: 2, listeMaxS: 60 };
+export const SEUILS = { actusMin: 4, joursMax: 21, famillesMin: 2, listeMaxS: 60, secteurMin: 1 };
 
 const cle = (v) => typeof v === "string" ? v.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim() : "";
 const archives = (url) => { try { return /\/archives?[a-z-]*(\/|$)/i.test(new URL(url).pathname); } catch { return false; } };
@@ -51,6 +52,10 @@ export function lireActus(actus, { premiereS = null, listeS = null, maintenant =
   if (liste.length > 0 && sujetsNommes.length < liste.length) alertes.push(`${liste.length - sujetsNommes.length} actu(s) sans sujet nommé`);
   if (new Set(sujetsNommes).size < sujetsNommes.length) alertes.push("deux actus sur le même sujet");
   if (liste.length >= SEUILS.actusMin && familles.length < SEUILS.famillesMin) alertes.push(`${familles.length} famille(s), il en faut ${SEUILS.famillesMin}`);
+  // 30/11/2026 : « Mon secteur » restait à 0 sur le compte de Laetitia sans que
+  // la sonde le dise (elle comptait le secteur mais le lisait comme normal).
+  // Depuis #2247, la fonction garantit au moins une actu du métier.
+  if (liste.length > 0 && liste.length - globales < SEUILS.secteurMin) alertes.push(`${liste.length - globales} actu de secteur, il en faut ${SEUILS.secteurMin}`);
   if (listeS !== null && listeS > SEUILS.listeMaxS) alertes.push(`liste en ${listeS} s (max ${SEUILS.listeMaxS})`);
 
   const temps = listeS === null ? "" : `, ${premiereS === null ? "aucune actu en cours de route" : `1re à ${premiereS} s`}, liste à ${listeS} s`;
