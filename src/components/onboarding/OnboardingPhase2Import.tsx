@@ -273,7 +273,7 @@ export default function OnboardingPhase2Import({ answers, set, files, uploading,
           {uploading ? "Ajout en cours…" : hasAnything ? "Ajouter mes éléments et continuer →" : "Passer cette étape →"}
         </Button>
         {!hasAnything &&
-        <p className="text-xs text-muted-foreground/60 italic">Sans lien ni capture, ton espace démarrera vide et mon diagnostic sera moins précis</p>
+        <p className="text-xs text-muted-foreground text-center">Pas de souci, tu pourras ajouter tes liens plus tard dans Mon identité.</p>
         }
       </div>
     </div>);
