@@ -15,8 +15,7 @@ import { thumbIndexAt as thumbIndexAtIn } from "@/components/creer/thumb-reorder
 import { retouchedOnImport, withRetouched } from "@/lib/carousel-retouched"; import { createEchoLog } from "@/lib/editor-echo"; import { setPhotoShade } from "@/lib/carousel-shade";
 import {
   slideExtraTexts,
-  applyTheme,
-  carouselThemes,
+  applyTheme, editorThemes, themeToast,
   composeLayout,
   ensureFontLink,
   LAYOUTS,
@@ -91,7 +90,7 @@ interface Props {
   /** « Mes styles » de l'espace de travail (absent : la section ne s'affiche pas). */
   savedStyles?: CarouselStylesApi;
   /** Couleurs de la charte, proposées en premier dans les pastilles. */
-  brandColors?: string[];
+  brandColors?: string[]; brandSurface?: { background?: string | null; text?: string | null }; // fond et texte de la charte (thème « Ma charte »)
   /** « Refaire cette slide » (chantier AA) ; absent : pas de bouton. */
   slideRedo?: SlideRedoApi; channel?: "linkedin" | "instagram"; // canal : les aides Instagram ne s'affichent que là
 }
@@ -111,7 +110,7 @@ export default function CarouselEditor({
   quality,
   toolsPortal,
   savedStyles,
-  brandColors,
+  brandColors, brandSurface,
   slideRedo, channel,
 }: Props) {
   const raw = result?.raw || result;
@@ -568,32 +567,19 @@ export default function CarouselEditor({
     changeSlide({ ...next, id: slide.id });
     setSelected(null);
   };
-  // Thèmes pour tout le carrousel, construits sur la charte du carrousel.
-  const themes = useMemo(() => {
-    const tokens = documentTokens(document.slides);
-    const hex = (v: string) => {
-      const m = v.match(/^rgba?\((\d+),\s*(\d+),\s*(\d+)/);
-      return m ? `#${m.slice(1, 4).map((x) => Number(x).toString(16).padStart(2, "0")).join("")}` : v;
-    };
-    const brand = (brandColors || []).find((c) => /^#[0-9a-f]{6}$/i.test(c)) || hex(tokens.titleColor);
-    return carouselThemes(brand, hex(tokens.background), hex(tokens.bodyColor));
-  }, [document.slides, brandColors]);
-  const applyCarouselTheme = (themeId: string) => {
+  // Thèmes construits sur la charte enregistrée (jamais sur une slide : la couverture photo voilée donnait « Ma charte » noire).
+  const themes = useMemo(() => editorThemes(documentTokens(document.slides).titleColor, brandColors, brandSurface), [document.slides, brandColors, brandSurface?.background, brandSurface?.text]);
+  const applyCarouselTheme = (themeId: string, onlyThisSlide = false) => {
     const theme = themes.find((t) => t.id === themeId);
     if (!theme) return;
-    const out = applyTheme(current.current, theme);
+    const out = applyTheme(current.current, theme, onlyThisSlide ? slide.id : undefined);
     if (!out.changed) {
-      toast("Aucune slide à changer", { description: "Les slides photo et les slides verrouillées gardent leurs couleurs." });
+      toast("Aucune slide à changer", { description: "Le texte est posé sur une photo plein cadre, ou la slide est verrouillée : elle garde ses couleurs." });
       return;
     }
     commit(out.document);
-    toast.success(`Thème « ${theme.label} » appliqué à ${out.changed} slide${out.changed > 1 ? "s" : ""}`, {
-      description: out.skipped
-        ? out.skipped > 1
-          ? `${out.skipped} slides photo ou verrouillées gardent leurs couleurs. Tu peux annuler.`
-          : "1 slide photo ou verrouillée garde ses couleurs. Tu peux annuler."
-        : "Tu peux annuler.",
-    });
+    const msg = themeToast(theme.label, out.changed, out.skipped, onlyThisSlide);
+    toast.success(msg.title, { description: msg.description });
   };
   // Police Google : la police est ajoutée à la slide (aperçu et export).
   const [fontQuery, setFontQuery] = useState("");

@@ -2,10 +2,10 @@
 // Panneau à onglets (26/11/2026, maquette validée par Laetitia) : « Ajouter » et
 // « Mise en page » sont deux onglets, en tuiles et en images (avant : des listes
 // de boutons et deux listes déroulantes dans l'onglet « Slide » de « Plus d'outils »).
-import type { MutableRefObject, ReactNode } from "react";
+import { useState, type MutableRefObject, type ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import { ImagePlus, Info, Shapes, Type } from "lucide-react";
-import { addPhotoFrame, addShapeElement, addTextElement, carouselThemes, positionPhotoText, PRESETS, type ClipboardElement, type EditorSlide, type LayoutVariant, type PresetKind } from "@/lib/carousel-editor";
+import { addPhotoFrame, addShapeElement, addTextElement, positionPhotoText, type CarouselTheme, PRESETS, type ClipboardElement, type EditorSlide, type LayoutVariant, type PresetKind } from "@/lib/carousel-editor";
 import { SlideThumb } from "@/components/creer/CarouselEditorParts/PanelBits";
 
 /** Tuile de l'onglet « Ajouter » (aussi pour « Ajouter une icône »). */
@@ -139,21 +139,32 @@ export function LayoutGallery({ changeLayout, layoutPreviews, slide }: {
   );
 }
 
-/** Les thèmes appliqués à toutes les slides (sauf photo et verrouillées). */
+/** Les thèmes : tout le carrousel, ou seulement la slide affichée (retours du Loom du 30/11/2026). */
 export function ThemeGallery({ applyCarouselTheme, themes }: {
-  applyCarouselTheme: (themeId: string) => void;
-  themes: ReturnType<typeof carouselThemes>;
+  applyCarouselTheme: (themeId: string, onlyThisSlide?: boolean) => void;
+  themes: CarouselTheme[];
 }) {
+  const [onlyThisSlide, setOnlyThisSlide] = useState(false);
+  const scope = (only: boolean, label: string) => (
+    <button type="button" aria-pressed={onlyThisSlide === only} onClick={() => setOnlyThisSlide(only)}
+      className={`flex-1 rounded-md px-2 py-1 text-xs ${onlyThisSlide === only ? "bg-background font-semibold shadow-sm" : "text-muted-foreground"}`}>
+      {label}
+    </button>
+  );
   return (
     <>
+      <div className="flex gap-1 rounded-lg bg-muted p-1" role="group" aria-label="Appliquer le thème à">
+        {scope(false, "Tout le carrousel")}
+        {scope(true, "Cette slide")}
+      </div>
       <div className="grid grid-cols-2 gap-2" role="group" aria-label="Thèmes">
         {themes.map((t) => (
           <button
             key={t.id}
             type="button"
-            onClick={() => applyCarouselTheme(t.id)}
+            onClick={() => applyCarouselTheme(t.id, onlyThisSlide)}
             className="flex items-center gap-2 rounded-lg border p-2 text-left text-xs hover:border-primary"
-            aria-label={`Appliquer le thème ${t.label}`}
+            aria-label={`Appliquer le thème ${t.label}${onlyThisSlide ? " à cette slide" : ""}`}
           >
             <span className="flex h-9 w-9 shrink-0 flex-col items-center justify-center rounded-md border" style={{ background: t.background }}>
               <span style={{ color: t.heading, fontWeight: 700, lineHeight: 1 }}>Aa</span>
@@ -163,7 +174,7 @@ export function ThemeGallery({ applyCarouselTheme, themes }: {
           </button>
         ))}
       </div>
-      <p className="text-2xs text-muted-foreground">Change toutes les slides (sauf les slides photo).</p>
+      <p className="text-2xs text-muted-foreground">Les textes posés sur une photo plein cadre gardent leurs couleurs.</p>
     </>
   );
 }

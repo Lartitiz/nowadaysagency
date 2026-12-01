@@ -1886,7 +1886,7 @@ function CreerWorkspace() {
                     ? {
                         primary: charterData.color_primary,
                         secondary: charterData.color_secondary || charterData.color_primary,
-                        accent: charterData.color_accent || charterData.color_primary,
+                        accent: charterData.color_accent || charterData.color_primary, background: charterData.color_background, text: charterData.color_text,
                       }
                     : undefined
                 }
