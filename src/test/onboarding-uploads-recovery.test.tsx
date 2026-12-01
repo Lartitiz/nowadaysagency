@@ -239,7 +239,7 @@ describe("reprise des captures de l'onboarding", () => {
     expect(localStorage.getItem("lac_onboarding_answers")).not.toBeNull();
 
     await act(async () => { await result.current.handleDiagnosticComplete(); });
-    expect(m.writes.find(w => w.table === "profiles" && w.operation === "update")?.data.onboarding_completed).toBe(true);
+    expect(m.writes.find(w => w.table === "profiles" && w.operation === "update" && "onboarding_completed" in w.data)?.data.onboarding_completed).toBe(true);
     expect(m.writes.find(w => w.table === "user_plan_config" && w.operation === "update")?.data.onboarding_completed).toBe(true);
     expect(localStorage.getItem("lac_onboarding_answers")).toBeNull();
     expect(m.navigate).toHaveBeenCalledWith("/dashboard", { replace: true });
@@ -249,7 +249,7 @@ describe("reprise des captures de l'onboarding", () => {
     m.existingCompleted = true;
     const { result } = renderHook(() => useOnboarding());
     await act(async () => { await result.current.handleFinish(); });
-    const profile = m.writes.find(w => w.table === "profiles" && w.operation === "update")?.data;
+    const profile = m.writes.find(w => w.table === "profiles" && w.operation === "update" && "onboarding_completed" in w.data)?.data;
     const config = m.writes.find(w => w.table === "user_plan_config" && w.operation === "update")?.data;
     expect(profile?.onboarding_completed).toBe(true);
     expect(profile?.onboarding_completed_at).toBe("2026-09-01T09:00:00Z");

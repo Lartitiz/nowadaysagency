@@ -23,6 +23,7 @@ import { emptyBrandingAnswers, emptyOnboardingAnswers } from "@/features/onboard
 import { effectiveActivityDetail } from "@/features/onboarding/activity-detail";
 import { captureExtension, pickOnboardingCaptures, removeOrphanCapture } from "@/features/onboarding/capture-upload";
 import { createBrandingSaveErrorReporter } from "@/features/onboarding/branding-save-error";
+import { recordOnboardingStepReached } from "@/features/onboarding/record-step-reached";
 
 /* ────────────────────────────────────────────── helpers */
 
@@ -240,6 +241,17 @@ export function useOnboarding() {
     }, 500);
     return () => clearTimeout(timer);
   }, [step, isDemoMode, draftRestored, user?.id, profileReadCompleteForUser, answers, brandingAnswers]);
+
+  // Dernier écran atteint gardé en base (01/12/2026) : le bilan du lundi voit
+  // où chaque inscrite s'arrête, cookies acceptés ou non. Seulement pour son
+  // propre questionnaire, et une seule écriture par nouvel écran atteint.
+  const highestStepRecordedRef = useRef(0);
+  useEffect(() => {
+    if (isDemoMode || !user?.id || profileUserId !== user.id) return;
+    if (step <= highestStepRecordedRef.current) return;
+    highestStepRecordedRef.current = step;
+    void recordOnboardingStepReached(user.id, step);
+  }, [step, isDemoMode, user?.id, profileUserId]);
 
   // Restore answers from localStorage on mount
   useEffect(() => {
