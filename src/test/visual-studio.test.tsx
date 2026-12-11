@@ -153,8 +153,11 @@ it("archives a session without deleting it and offers restoration", async () => 
   await waitFor(() => expect(mock.request).toHaveBeenCalledWith(expect.objectContaining({
     action: "archive", session_id: "session", revision: 0,
   })));
-  await waitFor(() => expect(screen.getByTestId("current-path")).toHaveTextContent("/photos/studio"));
-  expect(screen.getByTestId("current-path")).not.toHaveTextContent("session=session");
+  // react-router 7 : l'adresse change dans une transition, donc un instant après le clic.
+  await waitFor(() => {
+    expect(screen.getByTestId("current-path")).toHaveTextContent("/photos/studio");
+    expect(screen.getByTestId("current-path")).not.toHaveTextContent("session=session");
+  });
   mock.list.mockResolvedValue({ active: [], archived: [{ id: "session", name: "Ma tasse", revision: 1, archived_at: "2026-09-28T00:00:00Z" }] });
   fireEvent.click(screen.getByRole("button", { name: "Mes sessions" }));
   fireEvent.click(await screen.findByRole("button", { name: "Restaurer Ma tasse" }));
@@ -301,9 +304,9 @@ it("revient de Photo via Vidéo au passage d'origine du Reel", async () => {
   mount("/photos/studio?session=session&reel_passage=1");
   await userEvent.click(await screen.findByRole("button", { name: "Clips vidéo" }));
   expect(screen.getByText("Source du clip : studio_version · version-ready")).toBeInTheDocument();
-  expect(screen.getByTestId("current-path")).toHaveTextContent("reel_passage=1");
+  await waitFor(() => expect(screen.getByTestId("current-path")).toHaveTextContent("reel_passage=1"));
   fireEvent.click(screen.getByRole("button", { name: "Choisir le clip prêt" }));
-  expect(screen.getByTestId("current-path")).toHaveTextContent("/creer?studio_passage=1&studio_clip=clip-ready");
+  await waitFor(() => expect(screen.getByTestId("current-path")).toHaveTextContent("/creer?studio_passage=1&studio_clip=clip-ready"));
 });
 it("sending only interprets; explicit confirmation is locked against duplicate clicks", async () => {
   const start = original(),
@@ -594,7 +597,7 @@ it("starts a session with several references while keeping the unfinished prompt
   fireEvent.click(screen.getByRole("button", { name: "Utiliser deux photos" }));
   await waitFor(() => expect(mock.request.mock.calls.filter(([b]) => b.action === "reference")).toHaveLength(2));
   const createdId = mock.request.mock.calls.find(([body]) => body.action === "create")?.[0].session_id;
-  expect(screen.getByTestId("current-path")).toHaveTextContent(`/photos/studio?session=${createdId}`);
+  await waitFor(() => expect(screen.getByTestId("current-path")).toHaveTextContent(`/photos/studio?session=${createdId}`));
   expect(screen.getByRole("textbox", { name: "Ta demande" })).toHaveValue("Une scène pour mon offre");
   expect(mock.request.mock.calls.map(([body]) => body.action)).toEqual(["create", "reference", "reference"]);
 });
