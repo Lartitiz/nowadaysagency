@@ -81,6 +81,14 @@ Deno.test("prise de position : thèse assumée, émotion partagée, aucune préc
   assert(prompt.includes("nommer une émotion courante que le sujet soulève reste permis"));
 });
 
-Deno.test("actualité : fin sur une question simple en commentaire", () => {
-  assert(NEWS_WRITING.includes("question simple, facile à répondre en commentaire"));
+Deno.test("actualité : fin sur la position, question ouverte en légende, jamais de sondage", () => {
+  assert(NEWS_WRITING.includes("va dans caption.cta"));
+  assert(NEWS_WRITING.includes("jamais un sondage « oui ou non ? »"));
+  assert(!NEWS_WRITING.includes("un oui ou non, un choix entre deux"));
+});
+
+Deno.test("actualité : le fait posé vite, la slide suivante dit ce qu'il change (Loom du 30/11/2026)", () => {
+  assert(!NEWS_WRITING.includes("Situe les faits nécessaires avant le point de vue"));
+  assert(NEWS_WRITING.includes("ce qu'il change ou la question qu'il pose"));
+  assert(NEWS_WRITING.includes("pas l'image qui la formule"));
 });

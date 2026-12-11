@@ -11,10 +11,39 @@
  */
 export const RETRIEVED_MATERIAL_MARK = "\nMATIÈRE VÉCUE RETROUVÉE (écrite par la personne à une autre occasion) :\n";
 
-/** Sépare la source en [écrit pour ce contenu, matière retrouvée]. */
+/** Sépare la source en [écrit pour ce contenu, matière retrouvée]. Son histoire (bloc ci-dessous) n'est dans aucun des deux. */
 export function splitRetrievedMaterial(sourceText: string): [string, string] {
-  const i = sourceText.indexOf(RETRIEVED_MATERIAL_MARK);
-  return i < 0 ? [sourceText, ""] : [sourceText.slice(0, i), sourceText.slice(i + RETRIEVED_MATERIAL_MARK.length)];
+  const [rest] = splitOwnStory(sourceText);
+  const i = rest.indexOf(RETRIEVED_MATERIAL_MARK);
+  return i < 0 ? [rest, ""] : [rest.slice(0, i), rest.slice(i + RETRIEVED_MATERIAL_MARK.length)];
+}
+
+/**
+ * Son histoire de marque (11/12/2026, audit du Loom du 30/11) : un carrousel
+ * reprenait mot pour mot un passage vrai de sa fiche « histoire » (« Pendant dix
+ * ans de marketing digital, j'ai vu… »), compté comme vécu inventé parce que
+ * la fiche n'était pas dans la source du contrôle. Elle y entre dans un bloc
+ * délimité, lu SEULEMENT par le contrôle des vécus au passé, avec un
+ * rapprochement exigeant (supportedByStory). Les témoignages et les règles
+ * juridiques ne la voient pas.
+ */
+export const OWN_STORY_START = "\n[SON HISTOIRE, POUR VÉRIFIER UN VÉCU SEULEMENT]\n";
+export const OWN_STORY_END = "\n[FIN DE SON HISTOIRE]\n";
+
+/** Ajoute son histoire à la source du contrôle ; vide = source inchangée. */
+export function withOwnStory(sourceText: string, story: string): string {
+  const clean = (story || "").replace(/\[(?:SON HISTOIRE|FIN DE SON HISTOIRE)[^\]]*\]/g, "").trim();
+  return clean ? `${sourceText}${OWN_STORY_START}${clean}${OWN_STORY_END}` : sourceText;
+}
+
+/** Sépare la source en [tout sauf son histoire, son histoire]. */
+export function splitOwnStory(sourceText: string): [string, string] {
+  const start = sourceText.indexOf(OWN_STORY_START);
+  if (start < 0) return [sourceText, ""];
+  const from = start + OWN_STORY_START.length;
+  const end = sourceText.indexOf(OWN_STORY_END, from);
+  if (end < 0) return [sourceText.slice(0, start), sourceText.slice(from)];
+  return [sourceText.slice(0, start) + "\n" + sourceText.slice(end + OWN_STORY_END.length), sourceText.slice(from, end)];
 }
 
 // Mots trop courants pour dire de quoi parle un texte (outils de la langue,
@@ -42,6 +71,18 @@ export function sharedStems(a: Set<string>, b: Set<string>): string[] {
   const out: string[] = [];
   for (const s of a) if (b.has(s)) out.push(s);
   return out;
+}
+
+/**
+ * Un vécu repris de son histoire : au moins 4 racines communes ET 40 % des
+ * racines du passage. Une histoire est longue : à 2 racines, presque tout
+ * vécu inventé y trouverait deux mots (« projet », « marketing »).
+ */
+export function supportedByStory(passage: string, story: string): boolean {
+  if (!story.trim()) return false;
+  const own = significantStems(passage);
+  const shared = sharedStems(own, significantStems(story)).length;
+  return shared >= 4 && shared >= 0.4 * own.size;
 }
 
 /** Un passage du texte produit se retrouve-t-il dans la matière retrouvée ? (au moins 2 racines communes) */

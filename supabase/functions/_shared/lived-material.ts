@@ -100,14 +100,23 @@ export function buildMaterialCandidates(ctx: any, briefs: any[] = []): MaterialC
     }
   }
 
-  const st = ctx?.storytelling;
-  const story = st?.step_7_polished || st?.step_6_full_story || st?.imported_text;
-  // Histoire pré-remplie par l'IA à l'inscription : pas ses mots, pas un vécu sûr.
-  const aiDraft = !st?.step_7_polished && !st?.step_6_full_story && st?.source === "diagnostic_prefill";
-  if (typeof story === "string" && !aiDraft) {
+  const story = ownStoryText(ctx);
+  if (story) {
     for (const p of passagesOf(story)) out.push({ origin: "histoire", label: "Son histoire", text: clip(p) });
   }
   return out;
+}
+
+/**
+ * Son histoire écrite par elle (fiche « histoire »), vide si absente ou
+ * pré-remplie par l'IA à l'inscription (pas ses mots, pas un vécu sûr).
+ * Sert aussi au contrôle des vécus des carrousels (withOwnStory).
+ */
+export function ownStoryText(ctx: any): string {
+  const st = ctx?.storytelling;
+  const story = st?.step_7_polished || st?.step_6_full_story || st?.imported_text;
+  const aiDraft = !st?.step_7_polished && !st?.step_6_full_story && st?.source === "diagnostic_prefill";
+  return typeof story === "string" && !aiDraft ? story.trim() : "";
 }
 
 /**

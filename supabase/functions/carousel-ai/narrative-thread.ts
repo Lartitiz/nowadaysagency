@@ -27,17 +27,13 @@ COUVERTURE COMPRISE SEULE : lue hors du carrousel, l'accroche dit de quoi on par
 /** Actu posée sur des slides : dite simplement, source courte, fin sans sondage. */
 export const RECIT_ACTU_SUR_SLIDE = `ACTU DITE SIMPLEMENT : sur les slides, le fait se raconte avec des mots de tous les jours, comme on le dirait à quelqu'un (« Une étude dit que les gens lisent de moins en moins les longues légendes. »), sans tournure de revue de presse (« des analyses relayées par… décrivent… ») ; une seule réserve suffit quand la source la demande, sans empiler les conditionnels. Le nom de la source (média, étude, agence) va dans caption.body, jamais sur les slides.`;
 
-const SONDAGE = "(un chiffre, un oui ou non, un choix entre deux)";
-
 const NEWS_SOURCE_VISIBLE = "conserve le fait déclencheur et sa source comme point d'entrée visible";
-const NEWS_ENDING_ANY = /Termine[^.]*\(un chiffre, un oui ou non, un choix entre deux\)[^.]*\./;
 
 /** Consigne d'actu du récit continu : celle des autres parcours, source en
  * légende et question de fin dans caption.cta (relecture du 15/11/2026). */
 export function narrativeNewsWriting(body: any): string {
   const news = newsWriting(body).trim()
-    .replace(NEWS_SOURCE_VISIBLE, "conserve le fait déclencheur comme point d'entrée visible (sa source se nomme dans caption.body)")
-    .replace(NEWS_ENDING_ANY, "Termine sur la position défendue ; la question pour les commentaires (une vraie question qu'on poserait à quelqu'un, jamais un sondage « oui ou non ? » plaqué) va dans caption.cta.");
+    .replace(NEWS_SOURCE_VISIBLE, "conserve le fait déclencheur comme point d'entrée visible (sa source se nomme dans caption.body)");
   return `${news}\n${RECIT_ACTU_SUR_SLIDE}`;
 }
 
@@ -48,6 +44,8 @@ COUVERTURE SANS LE MOT À LA MODE : quand le sujet part d'un mot nouveau, d'un t
 SOURCE EN LÉGENDE : aucun nom de média, d'étude, d'agence ou de rapport sur les slides ; la source se nomme dans caption.body. Seule exception : un chiffre garde collé à lui qui l'a compté (« 15 000 selon les syndicats »).
 PAS DE TRIPLET : jamais trois éléments empilés dans une phrase (« les coulisses, les témoignages, la signature ») ; garde le plus parlant.
 PAS DE SLOGAN EN CONTRASTE : ni « X, pas Y », ni « ce n'est pas X, c'est Y », ni « Pas X. Juste Y. » ; dis directement ce qui est.
+UNE IMAGE, UNE FOIS : une image ou une comparaison, y compris celle qui formule l'angle, se dit une fois, sur une seule slide ; partout ailleurs, l'idée se dit avec des mots de tous les jours.
+CHAQUE PHRASE SE COMPREND SEULE : quelqu'un qui ne connaît pas le sujet comprend chaque phrase à la première lecture, sans relire la précédente ; aucune devinette (« c'est pour ce qu'il dit des mots »), aucun « ce rythme », « ce constat » ou « ce déséquilibre » qui renvoie à une chose qu'on n'a pas dite clairement juste avant.
 L'EXEMPLE DE LA DEMANDE RESTE : quand la demande donne un exemple concret (une scène, une phrase type, une comparaison, un exercice), il apparaît sur les slides avec ses mots ; c'est lui qui montre l'idée.
 UNE SLIDE À GARDER : un paragraphe donne ce qu'on fait autrement, concrètement (une question à se poser, un geste, une phrase réécrite), dit pour qu'on l'enregistre et s'en resserve seul.
 AUCUNE ÉMOTION PRÊTÉE : ce que le sujet fait à la personne (agacement, sourire, soulagement) ne s'écrit que si les sources le donnent ; sinon le texte part du fait ou de sa position.

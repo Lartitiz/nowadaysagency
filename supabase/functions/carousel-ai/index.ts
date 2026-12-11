@@ -19,7 +19,8 @@ import { runWithHeartbeatSSE, type StatusEmitter } from "../_shared/anthropic-st
 import { getRecentBriefsContext } from "../_shared/recent-briefs.ts";
 import { buildDepthBlock, splitDepthMaterial, type ResearchLink } from "../_shared/depth-research.ts";
 import { livedCaseFromCarouselBody, researchNumbersCapFor } from "../_shared/lived-case.ts";
-import { attachLivedMaterial, livedMaterialOf, livedMaterialPrompt } from "../_shared/lived-material.ts";
+import { attachLivedMaterial, livedMaterialOf, livedMaterialPrompt, ownStoryText } from "../_shared/lived-material.ts";
+import { withOwnStory } from "../_shared/redac-gate/material-match.ts";
 import { buildSeriesContext } from "../_shared/series-context.ts";
 import { _deps, type CarouselRequestContext, buildPhotoContextRecap, normalizeGeneratedPlanFields, normalizeSlideType, pickCorrectionModel } from "./shared.ts";
 import { buildSystemPrompt, buildExpressFullPrompt } from "./prompts.ts";
@@ -248,9 +249,12 @@ export async function handleRequest(req: Request): Promise<Response> {
     // au passé (« j'ai essayé ») : ce que la personne a écrit pour CE carrousel
     // (brief, réponses, contexte explicite des photos) et l'actu. Jamais le
     // branding, la recherche ni les indications de bibliothèque (04/10/2026).
-    const testimonySource = [body.subject, body.subject_details, body.photo_description, body.editorial_angle, body.objective,
+    const testimonySourceBase = [body.subject, body.subject_details, body.photo_description, body.editorial_angle, body.objective,
       ...(Array.isArray(body.photo_contexts || body.photos) ? (body.photo_contexts || body.photos).map((p: any) => typeof p?.context === "string" ? p.context : "") : []),
       testimonySourceText(body)].filter((v) => typeof v === "string" && v.trim()).join("\n");
+    // Son histoire écrite par elle : lue par le seul contrôle des vécus au passé,
+    // pour qu'un passage vrai de sa fiche ne soit plus compté comme inventé (11/12/2026).
+    const testimonySource = withOwnStory(testimonySourceBase, ownStoryText(ctx));
 
     // Brand context remains reference data; never turn tone into an invented emotion or conviction.
 

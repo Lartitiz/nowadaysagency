@@ -157,3 +157,45 @@ Deno.test("prompts : les modèles « j'ai testé / j'ai remarqué » exigent un 
   assertEquals(EDITORIAL_ANGLES_REFERENCE.includes("n'est écrit que si le brief, les réponses ou l'actu fournissent ce vécu"), true);
   assertEquals(EDITORIAL_ANGLES_REFERENCE.includes("sans test fourni, aucun « j'ai testé / j'ai essayé / résultat : » inventé"), true);
 });
+
+// ── Son histoire de marque (11/12/2026, audit du Loom du 30/11) ──
+// Un carrousel reprenait un passage vrai de sa fiche « histoire » ; il était
+// compté comme vécu inventé. L'histoire entre dans la source du contrôle, dans
+// un bloc délimité, avec un rapprochement exigeant.
+import { withOwnStory, splitOwnStory, splitRetrievedMaterial, RETRIEVED_MATERIAL_MARK } from "./redac-gate/material-match.ts";
+import { findInventedTestimonials } from "./redac-gate/testimony.ts";
+import { findAddedLegalRules } from "./redac-gate/legal-rules.ts";
+
+const STORY = "Il y a 10 ans, je faisais de la com' pour des marques qui ne me ressemblaient pas. Pendant dix ans, j'ai fait du marketing digital, et j'ai vu passer des projets magnifiques. Et pourtant, ces projets restaient dans l'ombre, faute d'une com' bien faite. C'est comme ça qu'est née Nowadays, en 2017.";
+const ACTU = "La pétition contre CNews à 500 000 signatures : la parole publique, ça engage";
+const SLIDE8 = "Pendant dix ans de marketing digital, j'ai vu des projets magnifiques rester dans l'ombre alors que les grosses structures avaient les budgets et la visibilité.";
+
+Deno.test("vécu repris de son histoire : accepté quand la fiche est dans la source", () => {
+  assertEquals(findInventedExperiences(SLIDE8, ACTU).length, 1);
+  assertEquals(findInventedExperiences(SLIDE8, withOwnStory(ACTU, STORY)), []);
+});
+
+Deno.test("vécu inventé : toujours repéré, même avec son histoire dans la source", () => {
+  const src = withOwnStory(ACTU, STORY);
+  assertEquals(findInventedExperiences("J'ai signé cette pétition hier et j'ai reçu des messages d'insultes.", src).length, 1);
+  // Quelques mots en commun avec son histoire (« pendant », « dix ans », « projets », « marketing ») ne suffisent pas.
+  assertEquals(findInventedExperiences("Pendant dix ans, j'ai vendu des bougies sur les marchés et j'ai tout arrêté.", src).length, 1);
+  assertEquals(findInventedExperiences("J'ai lancé des projets de marketing pendant le confinement et j'ai tout arrêté au bout d'un mois.", src).length, 1);
+});
+
+Deno.test("son histoire n'ouvre pas la porte aux témoignages ni aux règles juridiques", () => {
+  const storyWithQuote = STORY + " Une cliente m'a dit un jour : « je n'osais plus parler de mon projet ». Le RGPD m'oblige à garder vos données.";
+  const src = withOwnStory(ACTU, storyWithQuote);
+  assertEquals(findInventedTestimonials("Une cliente m'a dit : « je n'ose plus publier ».", src).length, 1);
+  assertEquals(splitRetrievedMaterial(src)[0].includes("Une cliente"), false);
+  assertEquals(findAddedLegalRules("Le RGPD vous oblige à déclarer vos fichiers clients.", ACTU), findAddedLegalRules("Le RGPD vous oblige à déclarer vos fichiers clients.", src));
+});
+
+Deno.test("bloc histoire : bien délimité, même suivi d'autres textes (refaire une slide)", () => {
+  const src = withOwnStory(ACTU + RETRIEVED_MATERIAL_MARK + "matière retrouvée", STORY) + "\ntexte du carrousel\nconsigne";
+  const [rest, story] = splitOwnStory(src);
+  assertEquals(story.trim(), STORY);
+  assertEquals(rest.includes("texte du carrousel"), true);
+  assertEquals(splitRetrievedMaterial(src)[1].includes("Pendant dix ans"), false);
+  assertEquals(withOwnStory(ACTU, ""), ACTU);
+});

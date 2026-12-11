@@ -5,7 +5,7 @@
 
 import { applyTestimonyRemovalPass } from "../correction-pass.ts";
 import { sentencesOf } from "./text-utils.ts";
-import { splitRetrievedMaterial, supportedByMaterial } from "./material-match.ts";
+import { splitOwnStory, splitRetrievedMaterial, supportedByMaterial, supportedByStory } from "./material-match.ts";
 import { textRedacRawCount, type TextRedacAnalysis } from "./scoring.ts";
 
 // ── Témoignages inventés (04/10/2026) ──
@@ -135,8 +135,9 @@ function experiencePassages(text: string, stripQuotes = true): string[] {
 export function findInventedExperiences(text: string, sourceText?: string): string[] {
   if (sourceText === undefined) return [];
   const [written, retrieved] = splitRetrievedMaterial(sourceText);
+  const [, story] = splitOwnStory(sourceText);
   if (experiencePassages(written, false).length || PROVIDED_EXPERIENCE_RE.test(written)) return [];
-  return experiencePassages(text || "").filter((p) => !supportedByMaterial(p, retrieved));
+  return experiencePassages(text || "").filter((p) => !supportedByMaterial(p, retrieved) && !supportedByStory(p, story));
 }
 
 /**

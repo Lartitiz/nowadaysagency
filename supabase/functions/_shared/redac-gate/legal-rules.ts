@@ -10,6 +10,7 @@
 
 import { applyLegalRuleRemovalPass } from "../correction-pass/factual-passes.ts";
 import { sentencesOf } from "./text-utils.ts";
+import { splitOwnStory } from "./material-match.ts";
 
 /** Une règle de droit affirmée : loi nommée, article, code, jurisprudence, obligation ou interdiction légale. */
 const LEGAL_RULE_MARKERS: RegExp[] = [
@@ -57,6 +58,8 @@ function legalPassages(text: string): string[] {
  */
 export function findAddedLegalRules(text: string, sourceText?: string): string[] {
   if (sourceText === undefined) return [];
+  // Son histoire n'est donnée qu'au contrôle des vécus (material-match.ts).
+  sourceText = splitOwnStory(sourceText)[0];
   if (LEGAL_TOPIC_IN_SOURCE.test(sourceText) || legalPassages(sourceText).length) return [];
   return legalPassages(text);
 }
