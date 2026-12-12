@@ -1307,7 +1307,7 @@ for(const carousel_type of ["photo","mix"])for(const quality_max of [false,true]
     assertEquals(doc.slides.slice(1).map((s:any)=>s.overlay_text),paragraphs);
     assertEquals(doc.slides.map((s:any)=>s.photo_index),[1,2,3,4]);
     assertEquals(doc.narrative_draft.version,"continuous-prose-v5-fil");
-    assertEquals(doc.generation_receipt.writing_version,"fil-v14-objection-courte");
+    assertEquals(doc.generation_receipt.writing_version,"fil-v15-enjeu-slide2");
     assertEquals(doc.progression_review.verdict,"acceptable");
   }finally{globalThis.fetch=oldFetch;resetDeps();}
 });

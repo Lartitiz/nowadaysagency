@@ -27,13 +27,10 @@ COUVERTURE COMPRISE SEULE : lue hors du carrousel, l'accroche dit de quoi on par
 /** Actu posée sur des slides : dite simplement, source courte, fin sans sondage. */
 export const RECIT_ACTU_SUR_SLIDE = `ACTU DITE SIMPLEMENT : sur les slides, le fait se raconte avec des mots de tous les jours, comme on le dirait à quelqu'un (« Une étude dit que les gens lisent de moins en moins les longues légendes. »), sans tournure de revue de presse (« des analyses relayées par… décrivent… ») ; une seule réserve suffit quand la source la demande, sans empiler les conditionnels. Le nom de la source (média, étude, agence) va dans caption.body, jamais sur les slides.`;
 
-const NEWS_SOURCE_VISIBLE = "conserve le fait déclencheur et sa source comme point d'entrée visible";
-
 /** Consigne d'actu du récit continu : celle des autres parcours, source en
  * légende et question de fin dans caption.cta (relecture du 15/11/2026). */
 export function narrativeNewsWriting(body: any): string {
-  const news = newsWriting(body).trim()
-    .replace(NEWS_SOURCE_VISIBLE, "conserve le fait déclencheur comme point d'entrée visible (sa source se nomme dans caption.body)");
+  const news = newsWriting(body).trim();
   return `${news}\n${RECIT_ACTU_SUR_SLIDE}`;
 }
 

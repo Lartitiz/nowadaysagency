@@ -250,7 +250,7 @@ Deno.test("socle : mixte avec actu et ressenti → actu-ressenti, consigne d'act
   }, { newsContext: "Meta change l'ordre du fil Instagram (source : Meta, 2026)." });
   assert(system.startsWith(COMMON), "aucune règle tu/vous sans réglage");
   assert(system.includes(NEWS_FEELING_FIRST));
-  assert(system.includes("ACTUALITÉ : conserve le fait déclencheur"));
+  assert(system.includes("ACTUALITÉ : le fait déclencheur reste visible dès le début"));
   assert(system.includes(SOCLE_FAMILLES.C.couverture_accroche.texte!));
   assert(!system.includes(LIVED_CASE_FIRST));
   assert(!system.includes("25 à 40"), "le repère photo reste réservé au carrousel photo");

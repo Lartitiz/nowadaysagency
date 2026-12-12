@@ -47,7 +47,7 @@ Deno.test("mix texte-first : pas de ratio photo contradictoire", () => {
 });
 
 Deno.test("actualité : source et opinion sans désaccord fabriqué", () => {
-  assert(NEWS_WRITING.includes("source comme point d'entrée"));
+  assert(NEWS_WRITING.includes("sa source (média, date) se nomme dans caption.body"));
   assert(NEWS_WRITING.includes("prends position à partir d'elle"));
 });
 
@@ -89,7 +89,7 @@ Deno.test("actualité : fin sur la position, question ouverte en légende, jamai
 
 Deno.test("actualité : le fait posé vite, la slide suivante dit ce qu'il change (Loom du 30/11/2026)", () => {
   assert(!NEWS_WRITING.includes("Situe les faits nécessaires avant le point de vue"));
-  assert(NEWS_WRITING.includes("ce qu'il change ou la question qu'il pose"));
+  assert(NEWS_WRITING.includes("ce que le fait change ou la question qu'il pose"));
   assert(NEWS_WRITING.includes("pas l'image qui la formule"));
 });
 
@@ -97,4 +97,10 @@ Deno.test("actualité : procédure en une phrase, slide 2 avec angle, pas de max
   assert(NEWS_WRITING.includes("une phrase au plus dans le carrousel, jamais une ou plusieurs slides d'explication"));
   assert(NEWS_WRITING.includes("y compris quand un angle est choisi"));
   assert(NEWS_WRITING.includes("jamais sur une maxime qui vaudrait pour n'importe quel sujet"));
+});
+
+Deno.test("actualité : la slide 2 s'ouvre sur l'enjeu, la source va en légende (12/12/2026)", () => {
+  assert(!NEWS_WRITING.includes("et sa source comme point d'entrée visible"));
+  assert(NEWS_WRITING.includes("sa source (média, date) se nomme dans caption.body, jamais entre parenthèses sur les slides"));
+  assert(NEWS_WRITING.includes("elle ne s'ouvre jamais sur le fait seul"));
 });

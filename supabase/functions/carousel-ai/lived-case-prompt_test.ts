@@ -119,7 +119,7 @@ Deno.test("actu + ressenti : une consigne unique, son ressenti au cœur, sans «
   assert(news.includes("posée vite et juste"));
   assert(news.includes("Termine sur sa position, dite à la première personne et rattachée au cas, jamais sur une maxime générale ; la question pour les commentaires"));
   assert(!news.includes("un oui ou non, un choix entre deux"));
-  assert(news.includes("conserve le fait déclencheur et sa source"));
+  assert(news.includes("le fait déclencheur reste visible dès le début"));
   assert(NEWS_FEELING_FIRST.includes("au plus 3 chiffres venus de la recherche"));
   const system = buildCarouselWritingSystem("B", false, "I", "", "news_feeling");
   assert(system.includes(NEWS_FEELING_FIRST) && !system.includes(LIVED_CASE_FIRST));
