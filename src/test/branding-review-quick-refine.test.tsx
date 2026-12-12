@@ -99,6 +99,26 @@ describe("BrandingReview — « On affine ensemble » en une passe (onboarding)"
     expect(invoke).toHaveBeenCalledTimes(1);
   });
 
+  // Vu en ligne le 12/12/2026 (passage compte neuf) : carte des offres réécrite
+  // (1 crédit), puis « Je valide tout » dans la barre du bas → l'ANCIENNE carte
+  // était enregistrée, « Enregistrer cette version » ne réécrivait plus rien
+  // (section déjà écrite) et la barre restait sur « Un instant… ».
+  it("pendant « Je corrige », la barre du bas ne propose pas « Je valide tout »", async () => {
+    invoke.mockResolvedValue({ data: { section_data: { full_story: "Tout a commencé avec un savon." } }, error: null });
+    render(<BrandingReview analysis={ANALYSIS} mandatory onDone={() => {}} />);
+    expect(screen.getByRole("button", { name: /Je valide tout/ })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: /Je corrige/ }));
+    expect(screen.queryByRole("button", { name: /Je valide tout/ })).toBeNull();
+    fireEvent.click(screen.getByText("Ou réponds à quelques questions et je la réécris"));
+    fireEvent.change(screen.getByLabelText("Qu'est-ce qui t'a donné envie de te lancer ?"), { target: { value: "La peau de ma fille." } });
+    fireEvent.click(screen.getByText("Réécrire ma carte").closest("button")!);
+    await screen.findByText("Tout a commencé avec un savon.");
+    expect(screen.queryByRole("button", { name: /Je valide tout/ })).toBeNull();
+    fireEvent.click(screen.getByText("Enregistrer cette version"));
+    await screen.findByText("1/7 validées");
+    expect(screen.getByRole("button", { name: /Je valide tout/ })).toBeInTheDocument();
+  });
+
   it("« Ton histoire » : corriger le texte à la main, sans IA ni crédit", async () => {
     render(<BrandingReview analysis={ANALYSIS} mandatory onDone={() => {}} />);
     fireEvent.click(screen.getByRole("button", { name: /Je corrige/ }));
