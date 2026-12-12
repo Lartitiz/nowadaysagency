@@ -28,10 +28,7 @@ describe("version history", () => {
   it("lists versions with a readable date and restores one in one click", () => {
     const restore = vi.fn();
     const today = new Date();
-    // Hier à midi : « maintenant − 26 h » tombait sur avant-hier entre minuit et 2 h (CI rouge le 12/12/2026 à 1 h).
-    const yesterday = new Date();
-    yesterday.setDate(yesterday.getDate() - 1);
-    yesterday.setHours(12, 0, 0, 0);
+    const yesterday = new Date(); yesterday.setDate(yesterday.getDate() - 1); yesterday.setHours(12, 0, 0, 0); // midi la veille : « Hier » à toute heure, même juste après minuit
     render(
       <MemoryRouter>
         <CarouselSaveStatus save={{ enabled: true, status: "saved", history: [v(today.toISOString()), v(yesterday.toISOString())], flush: vi.fn(), restore, saveCopy: vi.fn() } as never} />

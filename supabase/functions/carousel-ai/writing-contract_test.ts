@@ -92,3 +92,9 @@ Deno.test("actualité : le fait posé vite, la slide suivante dit ce qu'il chang
   assert(NEWS_WRITING.includes("ce qu'il change ou la question qu'il pose"));
   assert(NEWS_WRITING.includes("pas l'image qui la formule"));
 });
+
+Deno.test("actualité : procédure en une phrase, slide 2 avec angle, pas de maxime finale (deuxième passe, 12/12/2026)", () => {
+  assert(NEWS_WRITING.includes("une phrase au plus dans le carrousel, jamais une ou plusieurs slides d'explication"));
+  assert(NEWS_WRITING.includes("y compris quand un angle est choisi"));
+  assert(NEWS_WRITING.includes("jamais sur une maxime qui vaudrait pour n'importe quel sujet"));
+});
