@@ -79,7 +79,11 @@ function isVisible(el: HTMLElement, view: Window): boolean {
     s.visibility === "hidden" ||
     Number(s.opacity || 1) === 0 ||
     !r.width ||
-    !r.height
+    !r.height ||
+    // Texte masqué « pour les lecteurs d'écran » (boîte de 1 px rognée) : la
+    // mise en page y range un corps remplacé par un schéma. Invisible sur la
+    // slide, donc ni « coupé » ni à agrandir (passage compte neuf, 12/12/2026).
+    (r.width <= 2 && r.height <= 2 && /hidden|clip/.test(s.overflowX + s.overflowY))
   );
 }
 
