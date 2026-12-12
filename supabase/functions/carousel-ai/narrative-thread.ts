@@ -46,6 +46,8 @@ PAS DE TRIPLET : jamais trois éléments empilés dans une phrase (« les coulis
 PAS DE SLOGAN EN CONTRASTE : ni « X, pas Y », ni « ce n'est pas X, c'est Y », ni « Pas X. Juste Y. » ; dis directement ce qui est.
 UNE IMAGE, UNE FOIS : une image ou une comparaison, y compris celle qui formule l'angle, se dit une fois, sur une seule slide ; partout ailleurs, l'idée se dit avec des mots de tous les jours.
 CHAQUE PHRASE SE COMPREND SEULE : quelqu'un qui ne connaît pas le sujet comprend chaque phrase à la première lecture, sans relire la précédente ; aucune devinette (« c'est pour ce qu'il dit des mots »), aucun « ce rythme », « ce constat » ou « ce déséquilibre » qui renvoie à une chose qu'on n'a pas dite clairement juste avant.
+UNE OBJECTION, UNE PHRASE : un fait qui va contre la position (une lenteur, une procédure, « ça ne change rien ») et l'explication d'une procédure tiennent en une phrase ; s'ils occupent plusieurs paragraphes, ramène-les à une phrase et rends la place à la position.
+PAS DE MAXIME POUR FINIR : le dernier paragraphe dit la position à la première personne, rattachée au cas ; jamais une sentence générale qui vaudrait pour n'importe quel sujet.
 L'EXEMPLE DE LA DEMANDE RESTE : quand la demande donne un exemple concret (une scène, une phrase type, une comparaison, un exercice), il apparaît sur les slides avec ses mots ; c'est lui qui montre l'idée.
 UNE SLIDE À GARDER : un paragraphe donne ce qu'on fait autrement, concrètement (une question à se poser, un geste, une phrase réécrite), dit pour qu'on l'enregistre et s'en resserve seul.
 AUCUNE ÉMOTION PRÊTÉE : ce que le sujet fait à la personne (agacement, sourire, soulagement) ne s'écrit que si les sources le donnent ; sinon le texte part du fait ou de sa position.
