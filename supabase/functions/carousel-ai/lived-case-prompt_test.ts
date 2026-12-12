@@ -117,7 +117,7 @@ Deno.test("actu + ressenti : une consigne unique, son ressenti au cœur, sans «
   const news = newsWriting(ACTU_RESSENTI);
   assert(!news.includes(NEWS_ORDER));
   assert(news.includes("posée vite et juste"));
-  assert(news.includes("Termine sur sa position ; la question pour les commentaires"));
+  assert(news.includes("Termine sur sa position, dite à la première personne et rattachée au cas, jamais sur une maxime générale ; la question pour les commentaires"));
   assert(!news.includes("un oui ou non, un choix entre deux"));
   assert(news.includes("conserve le fait déclencheur et sa source"));
   assert(NEWS_FEELING_FIRST.includes("au plus 3 chiffres venus de la recherche"));

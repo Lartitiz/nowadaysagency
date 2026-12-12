@@ -345,3 +345,9 @@ Deno.test("ligne d'humour : un vécu au passé est retiré, une remarque reste",
   assertEquals(closingAside("Promis, la liste d'ingrédients mord moins qu'elle en a l'air."), "Promis, la liste d'ingrédients mord moins qu'elle en a l'air.");
   assert(RECIT_RELECTURE_CARROUSEL.includes("une remarque et jamais un souvenir"));
 });
+
+Deno.test("relecture du fil : objection en une phrase et pas de maxime pour finir (12/12/2026)", async () => {
+  const { RECIT_RELECTURE_CARROUSEL } = await import("./narrative-thread.ts");
+  assert(RECIT_RELECTURE_CARROUSEL.includes("UNE OBJECTION, UNE PHRASE"));
+  assert(RECIT_RELECTURE_CARROUSEL.includes("PAS DE MAXIME POUR FINIR"));
+});
