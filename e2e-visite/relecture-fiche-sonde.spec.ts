@@ -27,6 +27,13 @@
  * n'est écrit ni lancé. Sur les 7 cartes, « Je corrige » doit être là : le 24/10,
  * « Ta proposition de valeur » n'avait que « C'est juste » sur ce chemin.
  * Seuil choisi par Laetitia : sous 7/7 = 🟠, une ligne sans faire échouer la spec.
+ *
+ * « Je valide tout » pendant « Je corrige » (ajouté le 12/12/2026 avec l'accord de
+ * Laetitia, après #2267) : pendant les questions de « Je corrige », la barre du bas
+ * ne doit pas proposer « Je valide tout ». Le 12/12, ce bouton enregistrait l'ancienne
+ * carte pendant que la réécrite (payée) attendait, puis restait figé sur « Un instant… ».
+ * Lu sur les 7 cartes, zéro crédit. Seuil : visible sur 1 carte ou plus = 🟠, une ligne
+ * sans faire échouer la spec.
  */
 import { test, expect, type Page, type Route } from "@playwright/test";
 
@@ -146,6 +153,7 @@ test.describe("Relecture de la fiche : 7 cartes et carte vide", () => {
     }
     const ouvertes: string[] = [];
     const ko: string[] = [];
+    const valideToutPendant: string[] = [];
     for (const nom of CARTES) {
       await page.getByRole("button", { name: new RegExp(`Aller à « .*${nom.replace(/[·&]/g, ".")}`) }).click();
       await page.waitForTimeout(300);
@@ -158,6 +166,7 @@ test.describe("Relecture de la fiche : 7 cartes et carte vide", () => {
       const retour = page.getByRole("button", { name: /Revenir à mes cartes|Revenir à la vue d'ensemble/ }).first();
       if (!(await retour.isVisible().catch(() => false))) { ko.push(`${nom} : rien ne s'ouvre`); continue; }
       ouvertes.push(nom);
+      if (await page.getByRole("button", { name: /Je valide tout/ }).isVisible().catch(() => false)) valideToutPendant.push(nom);
       await retour.click();
       await page.waitForTimeout(300);
     }
@@ -171,6 +180,8 @@ test.describe("Relecture de la fiche : 7 cartes et carte vide", () => {
 
     console.log(`🪪 Relecture fiche (${taille}) : ${ouvertes.length}/7 cartes s'ouvrent · carte vide ${videOk ? "pose sa question ✅" : `❌ (${!question ? "pas de question" : cestBon ? "« C'est bon » sur du vide" : "plantage"})`}`);
     for (const k of ko) console.log(`   - ❌ ${k}`);
+    // Seuil (12/12/2026) : visible sur 1 carte ou plus = 🟠, sans faire échouer la spec.
+    console.log(`🧷 "Je valide tout" pendant "Je corrige" (${taille}) : ${valideToutPendant.length === 0 ? `absent sur ${ouvertes.length}/7 cartes ✅` : `🟠 visible sur ${valideToutPendant.length}/${ouvertes.length} : ${valideToutPendant.join(", ")}`}`);
     if (taille === "mobile") {
       console.log(`📱 Boutons au téléphone (375 × 812) : ${cachees.length === 0 ? "7/7 cartes ✅" : `🟠 ${7 - cachees.length}/7, cachés sur : ${cachees.join(", ")}`}`);
     }
