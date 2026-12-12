@@ -217,8 +217,11 @@ export default function BrandingReview({ analysis: analysisIn, sourcesFailed = [
         />
       )}
 
-      {/* Sticky bottom bar — décalée au-dessus de la barre d'onglets mobile (bottom-14 = 3.5rem) */}
-      <ReviewStickyBar
+      {/* Sticky bottom bar — décalée au-dessus de la barre d'onglets mobile (bottom-14 = 3.5rem).
+          Masquée pendant « Je corrige » : « Je valide tout » y enregistrait
+          l'ANCIENNE carte pendant que la réécrite attendait, et « Un instant… »
+          y restait figé (la carte photos n'est pas montée). Vu le 12/12/2026. */}
+      {!quickSection && <ReviewStickyBar
         allDone={allDone}
         validatedCount={validatedCount}
         emptyLeft={emptyLeft}
@@ -231,7 +234,7 @@ export default function BrandingReview({ analysis: analysisIn, sourcesFailed = [
         validatingAll={validatingAll}
         savingSection={savingSection}
         onDone={onDone}
-      />
+      />}
     </div>
   );
 }
