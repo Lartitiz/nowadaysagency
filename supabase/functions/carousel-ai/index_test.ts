@@ -116,7 +116,7 @@ for (const qualityMax of [false, true]) for (const variant of ["text", "mix", "p
     // Une seule relecture : ses retouches ne sont plus revérifiées par une 2e passe (30/09).
     assertEquals(parsed.editorial_review.pass, 1);
     assertEquals(parsed.editorial_review.model, "claude-opus-5-5");
-    assertEquals(parsed.editorial_review.version, "connected-sequence-opus55-medium-v9");
+    assertEquals(parsed.editorial_review.version, "connected-sequence-opus55-medium-v10");
     assertEquals(parsed.editorial_review.total_usage.total_tokens, 2);
     assertEquals(reviews, 1);
     assert(finalJudged,"le juge lit après les retouches finales");
@@ -1307,7 +1307,7 @@ for(const carousel_type of ["photo","mix"])for(const quality_max of [false,true]
     assertEquals(doc.slides.slice(1).map((s:any)=>s.overlay_text),paragraphs);
     assertEquals(doc.slides.map((s:any)=>s.photo_index),[1,2,3,4]);
     assertEquals(doc.narrative_draft.version,"continuous-prose-v5-fil");
-    assertEquals(doc.generation_receipt.writing_version,"fil-v13-clarte");
+    assertEquals(doc.generation_receipt.writing_version,"fil-v14-objection-courte");
     assertEquals(doc.progression_review.verdict,"acceptable");
   }finally{globalThis.fetch=oldFetch;resetDeps();}
 });
