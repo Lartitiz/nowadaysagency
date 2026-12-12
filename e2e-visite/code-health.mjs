@@ -32,6 +32,7 @@ import { promisify } from "node:util";
 import { analyser as analyserMigrations, lireDepot as lireMigrations, rapport as rapportMigrations } from "./migrations-non-appliquees.mjs";
 import { depsEmpire, duplicationEmpire, prochaineReference } from "./code-health-reference.mjs";
 import { analyser as analyserZodEdges, lireDepot as lireZodEdges, rapport as rapportZodEdges } from "./zod-edges.mjs";
+import { mesurer as mesurerPublication } from "./publication-retard.mjs";
 
 const execFileAsync = promisify(execFile);
 const REPO_ROOT = process.cwd();
@@ -300,6 +301,14 @@ async function main() {
     console.log(zodEdges.lignes.join("\n"));
   } catch (e) {
     console.log(`🧬 zod dans les edge functions\n   non déterminé (${e.message}) — étape sautée`);
+  }
+
+  // Fusionné mais pas publié (angle mort du 11/12/2026 : 10 jours de fusions pas en ligne).
+  // Pas dans le verdict : l'action est un Publish Lovable, pas du code. Le bilan lit la ligne 🚀.
+  try {
+    console.log((await mesurerPublication(REPO_ROOT)).lignes.join("\n"));
+  } catch (e) {
+    console.log(`🚀 Site en ligne vs dernière version fusionnée\n   non mesuré (${e.message})`);
   }
 
   const warn =
