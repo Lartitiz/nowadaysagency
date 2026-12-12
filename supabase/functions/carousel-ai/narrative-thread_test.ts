@@ -151,8 +151,8 @@ Deno.test("relecture : la consigne est dans le système, la ligne d'humour finit
 Deno.test("actu du récit continu : source en légende, question de fin dans caption.cta", () => {
   for (const body of [{ carousel_type: "photo" }, { carousel_type: "photo", deepening_answers: { feeling: "Ça m'agace" } }]) {
     const news = narrativeNewsWriting(body);
-    assert(!news.includes("et sa source comme point d'entrée visible"), news);
-    assert(news.includes("sa source se nomme dans caption.body"), news);
+    assert(!news.includes("point d'entrée visible"), news);
+    assert(news.includes("sa source (média, date) se nomme dans caption.body"), news);
     assert(news.includes("va dans caption.cta"), news);
   }
 });

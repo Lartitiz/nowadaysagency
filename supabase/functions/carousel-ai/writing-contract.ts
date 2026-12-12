@@ -4,7 +4,7 @@ import { LIVED_CASE_FIRST, NEWS_FEELING_FIRST, type CaseMode } from "../_shared/
 import { VOIX_ORALE, VOIX_ORALE_LINKEDIN } from "../_shared/socle.ts";
 import { SYSTEM_CACHE_BREAK } from "../_shared/system-cache.ts";
 /** Carousel-specific writing policy. Layout contracts remain in the variant builders. */
-export const CAROUSEL_WRITING_VERSION = "fil-v14-objection-courte";
+export const CAROUSEL_WRITING_VERSION = "fil-v15-enjeu-slide2";
 
 export const CAROUSEL_FACTS = `CHIFFRES ET FIGURES : conserve le lien entre une quantité et ce qu'elle mesure. Un chiffre ou une durée d'illustration que les sources ne donnent pas (en chiffres ou en lettres) s'annonce comme un exemple dans la même phrase (« par exemple », « imaginons ») ; présenté comme un fait, il ne s'écrit pas. Un nombre présent dans le brief n'autorise pas un autre fait portant le même nombre. Si tu reformules une même donnée sous une autre unité, annonce cette relation sans faire croire à une seconde preuve. Une image ou une comparaison peut rester si elle éclaire le sujet et qu'une personne qui ne connaît rien au sujet la comprend seule ; elle se dit une fois, sur une seule slide, et ne se reprend pas d'une slide à l'autre (« notre propre micro », puis « les petits micros », puis « votre micro est plus petit ») ; n'en introduis pas pour donner du poids à la conclusion.`;
 
