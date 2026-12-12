@@ -190,14 +190,19 @@ export function useContentGenerator() {
 
       switch (format) {
         case "carousel": {
+          // Relance après une coupure de la plateforme : le message reste
+          // affiché jusqu'au premier signe de la nouvelle écriture.
+          let restarting = false;
           const res = await invokeWithHeartbeat("carousel-ai", {
             signal: cancel.signal,
+            retryOnShutdown: true,
             body: await buildCarouselGenerateBody(params, { effectiveSubject, existingContent, structurePrompt, effectiveWorkspaceId }),
             onStatus: (stage, event) => {
               if (epoch !== generationEpoch.current) return;
-              if (stage === "draft") { if (Array.isArray(event?.slides)) setDraftSlides(event.slides as DraftSlide[]); }
+              if (stage === "restarting") { restarting = true; setDraftSlides([]); setGenerationStage("restarting"); return; }
+              if (stage === "draft") { restarting = false; if (Array.isArray(event?.slides)) setDraftSlides(event.slides as DraftSlide[]); }
               else if (stage === "outline") { if (Array.isArray(event?.titles)) setOutlineTitles((event.titles as unknown[]).filter((t): t is string => typeof t === "string")); }
-              else setGenerationStage(stage);
+              else if (!restarting || stage !== "generating") { restarting = false; setGenerationStage(stage); }
             },
           }, CAROUSEL_GENERATE_TIMEOUT_MS);
           data = res.data;

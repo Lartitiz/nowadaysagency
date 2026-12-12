@@ -61,3 +61,14 @@ describe("CarouselDraftPreview — carrousels photo et mixte", () => {
     expect(screen.getByText("Photo hors liste.")).toBeInTheDocument();
   });
 });
+
+describe("CarouselDraftPreview — relance après une coupure du serveur", () => {
+  it("dit la relance sans débit, puis repart de l'écriture au lieu de garder l'étape atteinte", () => {
+    const outline = ["Couverture prévue", "Le constat prévu"];
+    const { rerender } = render(<CarouselDraftPreview slides={slides} outline={outline} stage="checking" />);
+    rerender(<CarouselDraftPreview slides={[]} outline={outline} stage="restarting" />);
+    expect(screen.getByRole("status")).toHaveTextContent("je relance ton carrousel, rien ne t'est débité");
+    rerender(<CarouselDraftPreview slides={slides} outline={outline} stage="writing" />);
+    expect(screen.getByRole("status")).toHaveTextContent("2 slides écrites");
+  });
+});
