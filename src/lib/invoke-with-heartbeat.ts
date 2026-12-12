@@ -26,7 +26,17 @@ export async function invokeWithHeartbeat(
   options: Parameters<typeof invokeWithHeartbeatRaw>[1] = {},
   timeoutMs = 180000,
 ): Promise<{ data: any; error: InvokeError | null }> {
-  const result = await invokeWithHeartbeatRaw(functionName, options, timeoutMs);
+  let result = await invokeWithHeartbeatRaw(functionName, options, timeoutMs);
+  // COUPURE DE LA PLATEFORME (12/12/2026) : un même worker sert plusieurs
+  // demandes à la suite et la plateforme l'arrête au bout de ~6 min en tout.
+  // Un carrousel lancé juste après un autre était coupé vers 3 min avec
+  // « Réessaie ». L'arrêt retire ce worker : une seule relance part sur un
+  // worker neuf. Aucun crédit n'a été débité (le débit est la dernière étape
+  // avant la réponse). Réservé aux appels qui le demandent (retryOnShutdown).
+  if (options.retryOnShutdown && result.error?.isShutdown && !options.signal?.aborted) {
+    try { options.onStatus?.("restarting", {}); } catch { /* le callback UI ne doit jamais casser la relance */ }
+    result = await invokeWithHeartbeatRaw(functionName, options, timeoutMs);
+  }
   // Échec étiqueté par format dans Sentry (lot 5, voir generation-telemetry.ts).
   // Demande annulée par l'écran (génération remplacée ou abandonnée) : pas un échec.
   if (result.error && !options.signal?.aborted) reportGenerationFailure(functionName, options.body, result.error.code);
@@ -51,6 +61,12 @@ async function invokeWithHeartbeatRaw(
      * pour un résultat que personne ne voyait.
      */
     signal?: AbortSignal;
+    /**
+     * Relance une fois si la plateforme arrête le serveur avant la fin
+     * (12/12/2026). Seulement pour une fonction qui ne débite ni n'écrit
+     * rien avant sa réponse finale.
+     */
+    retryOnShutdown?: boolean;
   } = {},
   timeoutMs = 180000,
 ): Promise<{ data: any; error: InvokeError | null }> {
@@ -148,6 +164,7 @@ async function invokeWithHeartbeatRaw(
     let buffer = "";
     let finalText = "";
     let sseError: string | null = null;
+    let shutdown = false;
     let terminal = false;
 
     while (true) {
@@ -166,6 +183,7 @@ async function invokeWithHeartbeatRaw(
             terminal = true;
           } else if (event.type === "error") {
             sseError = event.error || "Erreur de génération.";
+            shutdown = typeof event.reason === "string" && event.reason.length > 0;
             terminal = true;
           } else if (event.type === "status" && event.stage && options.onStatus) {
             try { options.onStatus(event.stage, event); } catch { /* le callback UI ne doit jamais casser le flux */ }
@@ -199,7 +217,7 @@ async function invokeWithHeartbeatRaw(
           },
         };
       }
-      return { data: null, error: { message: serviceMessage(sseError), code: "SERVER_ERROR" } };
+      return { data: null, error: { message: serviceMessage(sseError), code: "SERVER_ERROR", ...(shutdown ? { isShutdown: true } : {}) } };
     }
 
     if (!finalText) {

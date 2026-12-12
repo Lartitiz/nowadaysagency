@@ -200,3 +200,24 @@ describe("generate — une génération remplacée ou abandonnée annule sa dema
     expect(result.current.result?.type).toBe("carousel");
   });
 });
+
+describe("generate — carrousel relancé après une coupure du serveur", () => {
+  it("demande la relance, vide le brouillon coupé et garde « restarting » jusqu'à la nouvelle écriture", async () => {
+    let gate!: () => void;
+    let opts: any;
+    mocks.invoke.mockImplementation((_fn: string, o: any) => { opts = o; return new Promise((r) => { gate = () => r({ data: { content: JSON.stringify(OK.carousel) }, error: null }); }); });
+    const { result } = renderHook(useContentGenerator);
+    let done!: Promise<unknown>;
+    act(() => { done = result.current.generate({ format: "carousel", subject: "Sujet" }); });
+    await vi.waitFor(() => expect(opts).toBeDefined());
+    expect(opts.retryOnShutdown).toBe(true);
+    act(() => { opts.onStatus("draft", { slides: [{ n: 1, title: "Coupée", text: "" }] }); });
+    act(() => { opts.onStatus("restarting", {}); });
+    expect(result.current.draftSlides).toEqual([]);
+    act(() => { opts.onStatus("generating", {}); });
+    expect(result.current.generationStage).toBe("restarting");
+    act(() => { opts.onStatus("writing", {}); });
+    expect(result.current.generationStage).toBe("writing");
+    await act(async () => { gate(); await done; });
+  });
+});

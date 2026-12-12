@@ -97,3 +97,29 @@ it("une demande annulée par l'écran coupe l'appel réseau et n'est pas rejoué
   expect(result.data).toBeNull();
   expect(fetchMock).toHaveBeenCalledOnce(); expect(vi.getTimerCount()).toBe(0);
 });
+
+const SHUTDOWN = 'data: {"type":"error","error":"Le serveur a interrompu la génération avant la fin. Réessaie.","reason":"wall_clock"}\n';
+
+it("une coupure de la plateforme est relancée une fois sur demande, avec l'étape « restarting »", async () => {
+  fetchMock.mockResolvedValueOnce(events(SHUTDOWN)).mockResolvedValueOnce(events('data: {"type":"done","full":"{\\"content\\":\\"relancé\\"}"}\n'));
+  const onStatus = vi.fn();
+  const result = await invokeWithHeartbeat("carousel-ai", { retryOnShutdown: true, onStatus });
+  expect(result).toEqual({ data: { content: "relancé" }, error: null });
+  expect(fetchMock).toHaveBeenCalledTimes(2);
+  expect(onStatus).toHaveBeenCalledWith("restarting", {});
+});
+
+it("une coupure de la plateforme n'est jamais relancée deux fois, ni sans demande", async () => {
+  fetchMock.mockImplementation(async () => events(SHUTDOWN));
+  const twice = await invokeWithHeartbeat("carousel-ai", { retryOnShutdown: true });
+  expect(twice.error?.isShutdown).toBe(true); expect(fetchMock).toHaveBeenCalledTimes(2);
+  fetchMock.mockClear();
+  const plain = await invokeWithHeartbeat("creative-flow");
+  expect(plain.error?.isShutdown).toBe(true); expect(fetchMock).toHaveBeenCalledOnce();
+});
+
+it("une erreur ordinaire du serveur n'est pas relancée", async () => {
+  fetchMock.mockResolvedValue(events('data: {"type":"error","error":"Erreur de génération."}\n'));
+  const result = await invokeWithHeartbeat("carousel-ai", { retryOnShutdown: true });
+  expect(result.error?.isShutdown).toBeUndefined(); expect(fetchMock).toHaveBeenCalledOnce();
+});

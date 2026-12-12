@@ -11,6 +11,8 @@ export interface InvokeError {
   isRateLimit?: boolean;
   isAuth?: boolean;
   isNetwork?: boolean;
+  /** Le serveur a été arrêté par la plateforme avant la fin (évènement SSE `error` avec `reason`). */
+  isShutdown?: boolean;
   originalError?: any;
   data?: any;
 }

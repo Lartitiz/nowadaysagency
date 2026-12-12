@@ -38,7 +38,9 @@ export function CarouselDraftPreview({ slides, outline, stage, photos }: { slide
   // L'étape ne recule jamais : une correction APRÈS la vérification du fil
   // est une reprise de l'enchaînement, pas un retour à la relecture.
   const reached = useRef(0);
-  const current = Math.max(reached.current, STAGE_STEP[stage ?? ""] ?? 0);
+  // Relance après une coupure du serveur (12/12/2026) : on repart de l'écriture.
+  const restarting = stage === "restarting";
+  const current = restarting ? 0 : Math.max(reached.current, STAGE_STEP[stage ?? ""] ?? 0);
   useEffect(() => { reached.current = current; }, [current]);
   // Après le contrôle du fil, « correcting » vient du choix des photos (final-photo-match.ts) :
   // la réécriture automatique du fil est coupée depuis le 27/11/2026. Avec des photos, on le dit.
@@ -47,7 +49,9 @@ export function CarouselDraftPreview({ slides, outline, stage, photos }: { slide
   // Nombre de slides prévu par le plan, quand on le connaît (« slide 4 sur 7 »).
   const total = outline?.length ?? 0;
 
-  const message = planOnly
+  const message = restarting
+    ? "Le serveur s'est arrêté en route : je relance ton carrousel, rien ne t'est débité…"
+    : planOnly
     ? "Je réfléchis à ton carrousel… voici le plan envisagé"
     : current === 0
     ? `${total > slides.length ? `J'écris la slide ${slides.length + 1} sur ${total}` : "J'écris ton carrousel…"} · ${slides.length} slide${slides.length > 1 ? "s" : ""} écrite${slides.length > 1 ? "s" : ""}`
