@@ -8,7 +8,8 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
    snapshots la rendent visible. Aucun snapshot n'a le droit de changer pendant
    le découpage. Régénérer : npx vitest run src/test/content-generator-bodies.test.tsx -u */
 
-const mocks = vi.hoisted(() => ({ invoke: vi.fn(), stream: vi.fn(), reset: vi.fn() }));
+const mocks = vi.hoisted(() => ({ invoke: vi.fn(), stream: vi.fn(), reset: vi.fn(), logRelance: vi.fn() }));
+vi.mock("@/lib/relance-coupure-log", async (orig) => ({ ...(await orig<typeof import("@/lib/relance-coupure-log")>()), logRelanceCoupure: mocks.logRelance }));
 vi.mock("@/lib/invoke-with-timeout", () => ({ invokeWithTimeout: mocks.invoke }));
 vi.mock("@/lib/invoke-with-heartbeat", () => ({ invokeWithHeartbeat: mocks.invoke }));
 vi.mock("@/hooks/use-streaming-invoke", () => ({ useStreamingInvoke: () => ({ invoke: mocks.stream, reset: mocks.reset }) }));
@@ -219,5 +220,20 @@ describe("generate — carrousel relancé après une coupure du serveur", () => 
     act(() => { opts.onStatus("writing", {}); });
     expect(result.current.generationStage).toBe("writing");
     await act(async () => { gate(); await done; });
+    // Trace pour le bilan du lundi (⚡) : une ligne par relance, avec son issue.
+    expect(mocks.logRelance).toHaveBeenCalledTimes(1);
+    expect(mocks.logRelance).toHaveBeenCalledWith("owner", "reussie", undefined);
+  });
+
+  it("note une relance ratée, et rien quand il n'y a pas eu de relance", async () => {
+    mocks.logRelance.mockClear();
+    mocks.invoke.mockImplementation(async (_fn: string, o: any) => { o.onStatus("restarting", {}); return { data: null, error: { message: "Le serveur a interrompu la génération avant la fin. Réessaie.", isShutdown: true } }; });
+    const { result } = renderHook(useContentGenerator);
+    await act(async () => { await result.current.generate({ format: "carousel", subject: "Sujet" }).catch(() => {}); });
+    expect(mocks.logRelance).toHaveBeenCalledWith("owner", "ratee", "Le serveur a interrompu la génération avant la fin. Réessaie.");
+    mocks.logRelance.mockClear();
+    mocks.invoke.mockResolvedValue({ data: { content: JSON.stringify(OK.carousel) }, error: null });
+    await act(async () => { await result.current.generate({ format: "carousel", subject: "Sujet" }); });
+    expect(mocks.logRelance).not.toHaveBeenCalled();
   });
 });

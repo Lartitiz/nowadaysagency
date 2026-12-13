@@ -359,6 +359,16 @@ try {
     else console.log(gr.refus > 0
       ? `   ⚠️ 🚫 Générations refusées (« Données invalides », 7 j) : ${gr.refus} refus sur ${gr.comptes} compte(s), dont ${gr.clientes} cliente(s) · dernier le ${gr.dernier?.date} dans ${gr.dernier?.fonction} : « ${gr.dernier?.message} » → assouplir le garde de ce champ (voir normalizeGeneratedPlanFields, #2053)`
       : "   ✅ 🚫 Générations refusées (« Données invalides », 7 j) : 0");
+    // relances_coupure : edge ≥ 13/12/2026. Depuis #2271, un carrousel coupé en route par la plateforme est
+    // relancé seul une fois : la cliente attend plus longtemps sans voir d'erreur. Seuil : 🟠 au-delà de 3
+    // relances sur 7 jours, ou dès qu'une relance est ratée (coupée deux fois). Repère : 2 coupures sur 3
+    // essais le 12/12/2026, cause pas trouvée (fiche project_loom_3011_retours).
+    const rc = d.relances_coupure;
+    if (!rc) console.log("   ⚡ Carrousels relancés après coupure : non mesuré (edge cron-health pas redéployée)");
+    else if (rc.erreur) console.log(`   ⚡ Carrousels relancés après coupure : lecture impossible (${rc.erreur})`);
+    else console.log(rc.alerte
+      ? `   🟠 ⚡ Carrousels relancés après coupure (7 j) : ${rc.relances} relance(s) sur ${rc.comptes} compte(s), dont ${rc.clientes} cliente(s) · ${rc.reussies} réussie(s), ${rc.ratees} ratée(s), ${rc.annulees} annulée(s)${rc.derniere_ratee ? ` · dernière ratée le ${rc.derniere_ratee.date} : « ${rc.derniere_ratee.message} »` : ""} → la plateforme coupe plus souvent : chercher la cause (durée des carrousels, fiche project_loom_3011_retours)`
+      : `   ✅ ⚡ Carrousels relancés après coupure (7 j) : ${rc.relances} relance(s), toutes réussies ou annulées`);
     // photos_collees : edge ≥ 28/11/2026. Seuil : 0 attendu sur 7 jours. ≥ 1 = un chemin d'enregistrement
     // écrit de nouveau les photos (base64) dans le texte du contenu au lieu de les ranger dans le stockage
     // (« Brouillon mis de côté » l'a fait deux mois, fiches de 1 à 2 Mo en double, #2201). Les pictos de moins
