@@ -4,6 +4,7 @@ import { invokeWithHeartbeat } from "@/lib/invoke-with-heartbeat";
 import { mergeStoryDraft, type StoryDraft } from "@/components/creer/StoryDraftPreview";
 import { chosenHookText, mergeReelDraft, type ReelDraft } from "@/components/creer/ReelDraftPreview";
 import { posthog } from "@/lib/posthog-lazy";
+import { issueDeLaRelance, logRelanceCoupure } from "@/lib/relance-coupure-log";
 import { handleQuotaError } from "@/lib/quota-error-handler";
 import { readableError } from "@/lib/error-messages";
 import { useStreamingInvoke } from "@/hooks/use-streaming-invoke";
@@ -193,18 +194,20 @@ export function useContentGenerator() {
           // Relance après une coupure de la plateforme : le message reste
           // affiché jusqu'au premier signe de la nouvelle écriture.
           let restarting = false;
+          let relance = false;
           const res = await invokeWithHeartbeat("carousel-ai", {
             signal: cancel.signal,
             retryOnShutdown: true,
             body: await buildCarouselGenerateBody(params, { effectiveSubject, existingContent, structurePrompt, effectiveWorkspaceId }),
             onStatus: (stage, event) => {
               if (epoch !== generationEpoch.current) return;
-              if (stage === "restarting") { restarting = true; setDraftSlides([]); setGenerationStage("restarting"); return; }
+              if (stage === "restarting") { restarting = true; relance = true; setDraftSlides([]); setGenerationStage("restarting"); return; }
               if (stage === "draft") { restarting = false; if (Array.isArray(event?.slides)) setDraftSlides(event.slides as DraftSlide[]); }
               else if (stage === "outline") { if (Array.isArray(event?.titles)) setOutlineTitles((event.titles as unknown[]).filter((t): t is string => typeof t === "string")); }
               else if (!restarting || stage !== "generating") { restarting = false; setGenerationStage(stage); }
             },
           }, CAROUSEL_GENERATE_TIMEOUT_MS);
+          if (relance) logRelanceCoupure(user?.id, issueDeLaRelance(res.error, cancel.signal.aborted), res.error?.message);
           data = res.data;
           invokeError = res.error;
           break;

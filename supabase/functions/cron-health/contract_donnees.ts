@@ -272,6 +272,11 @@ const JOURNAL_TECHNIQUE = [
   REFUS("u-marie", ilYa(1 * J), "Données invalides: confirmed_structure.1.image_role: Expected string, received null"),
   REFUS("u-jo", ilYa(20 * J), "Données invalides: narrative_thread"),
   { user_id: "u-jo", event: "carousel_visual_request", created_at: ilYa(1 * J), payload: {} },
+  // Relances après coupure (sonde ⚡ du 13/12/2026) : une réussie chez une
+  // cliente, une ratée sur le compte de recette, une vieille hors fenêtre.
+  { user_id: "u-marie", event: "carrousel_relance_coupure", created_at: ilYa(1 * J), payload: { fonction: "carousel-ai", issue: "reussie", message: null } },
+  { user_id: "u-test", event: "carrousel_relance_coupure", created_at: ilYa(3 * J), payload: { fonction: "carousel-ai", issue: "ratee", message: "Le serveur a interrompu la génération avant la fin. Réessaie." } },
+  { user_id: "u-jo", event: "carrousel_relance_coupure", created_at: ilYa(20 * J), payload: { fonction: "carousel-ai", issue: "reussie", message: null } },
 ];
 
 /** La base complète, pour les deux scopes. Chaque test peut remplacer une table. */

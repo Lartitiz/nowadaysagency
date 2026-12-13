@@ -1244,6 +1244,19 @@ snapshot[`weekly : JSON complet sur la base de référence 1`] = `
       source: "events",
     },
   },
+  relances_coupure: {
+    alerte: true,
+    annulees: 0,
+    clientes: 1,
+    comptes: 2,
+    derniere_ratee: {
+      date: "2026-10-06",
+      message: "Le serveur a interrompu la génération avant la fin. Réessaie.",
+    },
+    ratees: 1,
+    relances: 2,
+    reussies: 1,
+  },
   scope: "weekly",
   slides_refaites: {
     clientes: 0,
@@ -1294,6 +1307,7 @@ snapshot[`weekly : liste des requêtes (tables, colonnes, filtres) 1`] = `
   "GET content_quality_events user_id,format,redac_score,redac_repassed,created_at,content_preview created_at=gte.2026-09-04T08:00:00.000Z [0+1000]",
   "GET email_sends template_id,status,sent_at sent_at=gte.2026-10-02T08:00:00.000Z [0+1000]",
   "GET email_templates id,name [0+1000]",
+  "GET frontend_debug_logs user_id,created_at,payload created_at=gte.2026-10-02T08:00:00.000Z event=eq.carrousel_relance_coupure [0+1000]",
   "GET frontend_debug_logs user_id,created_at,payload created_at=gte.2026-10-02T08:00:00.000Z event=eq.generation_refusee [0+1000]",
   "GET generated_carousels user_id,carousel_type,subject,hook_text,caption,slides,slide_count,quality_score,calendar_post_id,status,created_at,updated_at created_at=gte.2026-09-04T08:00:00.000Z [0+1000]",
   "GET higgsfield_image_spend source,estimated_usd,status,created_at created_at=gte.2026-10-01T00:00:00.000Z [0+1000]",
